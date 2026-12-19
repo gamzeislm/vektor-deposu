@@ -287,3 +287,18 @@ protoc --go_out=. --go_opt=module=vektordeposu --go-grpc_out=. --go-grpc_opt=mod
 ```
 
 Değişikliğin gerekçesi README'nize yazılmalıdır.
+
+## DiskDepo: mmap eşlemesinin genişletilmesi
+
+`DiskDepo`, vektörleri `vektor.dat` dosyasında sabit boyutlu kayıtlar
+olarak saklar. Arama işlemi bu dosyanın `mmap` ile belleğe eşlenmiş
+alanı üzerinden yapılır.
+
+Yeni bir vektör kaydedildiğinde önce dosyaya yazılır ve `fsync` ile
+diske aktarılır. Ardından dosyanın güncel boyutuna göre yeni bir
+`mmap` eşlemesi oluşturulur. Eski eşleme `Munmap` ile kaldırılır ve
+yeni eşleme kullanıma alınır.
+
+`Ara` işlemi okuma kilidi (`RLock`), `Kaydet` işlemi ise yazma kilidi
+(`Lock`) kullanır. Böylece eşleme yenilenirken arama işleminin eski
+eşlemeye erişmesi engellenir.

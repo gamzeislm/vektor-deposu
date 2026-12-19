@@ -44,6 +44,7 @@ import (
 	"hash/crc32"
 	"os"
 	"sync"
+	"syscall"
 
 	"golang.org/x/sys/unix"
 	"vektordeposu/vektor"
@@ -62,25 +63,16 @@ type DiskDepo struct {
 // adımlarını uygulamakta ve depoyu kullanıma hazırlamaktadır.
 
 func AcDiskDepo(klasor string) (*DiskDepo, error) {
-	err := os.MkdirAll(klasor, 0755)
+	if err := os.MkdirAll(klasor, 0755); err != nil {
+		return nil, err
+	}
+
+	metinDosya, err := os.OpenFile(klasor+"/metin.dat", os.O_CREATE|os.O_RDWR, 0644)
 	if err != nil {
 		return nil, err
 	}
 
-	metinDosya, err := os.OpenFile(
-		klasor+"/metin.dat",
-		os.O_CREATE|os.O_RDWR,
-		0644,
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	vektorDosya, err := os.OpenFile(
-		klasor+"/vektor.dat",
-		os.O_CREATE|os.O_RDWR,
-		0644,
-	)
+	vektorDosya, err := os.OpenFile(klasor+"/vektor.dat", os.O_CREATE|os.O_RDWR, 0644)
 	if err != nil {
 		metinDosya.Close()
 		return nil, err
@@ -93,43 +85,43 @@ func AcDiskDepo(klasor string) (*DiskDepo, error) {
 		ofsetler:    make(map[uint64]int64),
 	}
 
-	// 1. metin.dat dosyasını kurtar.
-	bilgi, err := metinDosya.Stat()
-	if err != nil {
+	hataKapat := func(err error) (*DiskDepo, error) {
+		if len(d.mmapAlan) > 0 {
+			unix.Munmap(d.mmapAlan)
+		}
 		metinDosya.Close()
 		vektorDosya.Close()
 		return nil, err
 	}
 
-	dosyaBoyutu := bilgi.Size()
+	bilgi, err := metinDosya.Stat()
+	if err != nil {
+		return hataKapat(err)
+	}
+
+	boyut := bilgi.Size()
 	ofset := int64(0)
 
-	for ofset < dosyaBoyutu {
-		if dosyaBoyutu-ofset < 16 {
-			break
-		}
-
+	for ofset+16 <= boyut {
 		baslik := make([]byte, 16)
-		n, err := metinDosya.ReadAt(baslik, ofset)
-		if err != nil || n != 16 {
+		if _, err := metinDosya.ReadAt(baslik, ofset); err != nil {
 			break
 		}
 
-		id := binary.LittleEndian.Uint64(baslik[0:8])
+		id := binary.LittleEndian.Uint64(baslik[:8])
 		uzunluk := binary.LittleEndian.Uint32(baslik[8:12])
 		crc := binary.LittleEndian.Uint32(baslik[12:16])
 
-		if int64(uzunluk) > dosyaBoyutu-ofset-16 {
+		if int64(uzunluk) > boyut-ofset-16 {
 			break
 		}
 
-		metinBaytlari := make([]byte, int(uzunluk))
-		n, err = metinDosya.ReadAt(metinBaytlari, ofset+16)
-		if err != nil || n != len(metinBaytlari) {
+		metin := make([]byte, int(uzunluk))
+		if _, err := metinDosya.ReadAt(metin, ofset+16); err != nil {
 			break
 		}
 
-		if crc32.ChecksumIEEE(metinBaytlari) != crc {
+		if crc32.ChecksumIEEE(metin) != crc {
 			break
 		}
 
@@ -137,88 +129,37 @@ func AcDiskDepo(klasor string) (*DiskDepo, error) {
 		ofset += 16 + int64(uzunluk)
 	}
 
-	if ofset < dosyaBoyutu {
-		err = metinDosya.Truncate(ofset)
-		if err != nil {
-			metinDosya.Close()
-			vektorDosya.Close()
-			return nil, err
-		}
+	if err := metinDosya.Truncate(ofset); err != nil {
+		return hataKapat(err)
 	}
 
-	// 2. vektor.dat dosyasındaki yarım kaydı kes.
-	vektorBilgi, err := vektorDosya.Stat()
+	bilgi, err = vektorDosya.Stat()
 	if err != nil {
-		metinDosya.Close()
-		vektorDosya.Close()
-		return nil, err
+		return hataKapat(err)
 	}
 
-	vektorBoyutu := vektorBilgi.Size()
 	kayitBoyutu := int64(8 + vektor.Bayt)
-	tamBoyut := vektorBoyutu - (vektorBoyutu % kayitBoyutu)
+	tamBoyut := bilgi.Size() - bilgi.Size()%kayitBoyutu
 
-	if tamBoyut != vektorBoyutu {
-		err = vektorDosya.Truncate(tamBoyut)
-		if err != nil {
-			metinDosya.Close()
-			vektorDosya.Close()
-			return nil, err
-		}
+	if err := vektorDosya.Truncate(tamBoyut); err != nil {
+		return hataKapat(err)
 	}
 
-	// Metin kaydı olmayan vektörleri ayıkla.
 	vektorIDleri := make(map[uint64]bool)
-	yeniOfset := int64(0)
 
 	for eskiOfset := int64(0); eskiOfset < tamBoyut; eskiOfset += kayitBoyutu {
-		kayit := make([]byte, kayitBoyutu)
-
-		n, err := vektorDosya.ReadAt(kayit, eskiOfset)
-		if err != nil || int64(n) != kayitBoyutu {
-			metinDosya.Close()
-			vektorDosya.Close()
-			return nil, os.ErrInvalid
+		kayit := make([]byte, int(kayitBoyutu))
+		if _, err := vektorDosya.ReadAt(kayit, eskiOfset); err != nil {
+			return hataKapat(err)
 		}
 
-		id := binary.LittleEndian.Uint64(kayit[0:8])
-
-		if _, bulundu := d.ofsetler[id]; !bulundu {
-			continue
+		id := binary.LittleEndian.Uint64(kayit[:8])
+		if _, bulundu := d.ofsetler[id]; bulundu {
+			vektorIDleri[id] = true
 		}
-
-		if vektorIDleri[id] {
-			continue
-		}
-
-		_, err = vektorDosya.WriteAt(kayit, yeniOfset)
-		if err != nil {
-			metinDosya.Close()
-			vektorDosya.Close()
-			return nil, err
-		}
-
-		vektorIDleri[id] = true
-		yeniOfset += kayitBoyutu
 	}
 
-	err = vektorDosya.Truncate(yeniOfset)
-	if err != nil {
-		metinDosya.Close()
-		vektorDosya.Close()
-		return nil, err
-	}
-
-	err = vektorDosya.Sync()
-	if err != nil {
-		metinDosya.Close()
-		vektorDosya.Close()
-		return nil, err
-	}
-
-	// Vektörü bulunmayan metin kaydını ve sonrasını kaldır.
 	kesmeOfseti := ofset
-
 	for id, metinOfset := range d.ofsetler {
 		if !vektorIDleri[id] && metinOfset < kesmeOfseti {
 			kesmeOfseti = metinOfset
@@ -226,11 +167,8 @@ func AcDiskDepo(klasor string) (*DiskDepo, error) {
 	}
 
 	if kesmeOfseti < ofset {
-		err = metinDosya.Truncate(kesmeOfseti)
-		if err != nil {
-			metinDosya.Close()
-			vektorDosya.Close()
-			return nil, err
+		if err := metinDosya.Truncate(kesmeOfseti); err != nil {
+			return hataKapat(err)
 		}
 
 		for id, metinOfset := range d.ofsetler {
@@ -240,32 +178,64 @@ func AcDiskDepo(klasor string) (*DiskDepo, error) {
 		}
 	}
 
-	// 3. vektor.dat dosyasını mmap ile belleğe eşle.
-	vektorBilgi, err = vektorDosya.Stat()
-	if err != nil {
-		metinDosya.Close()
-		vektorDosya.Close()
-		return nil, err
+	seen := make(map[uint64]bool)
+	yeniOfset := int64(0)
+
+	for eskiOfset := int64(0); eskiOfset < tamBoyut; eskiOfset += kayitBoyutu {
+		kayit := make([]byte, int(kayitBoyutu))
+		if _, err := vektorDosya.ReadAt(kayit, eskiOfset); err != nil {
+			return hataKapat(err)
+		}
+
+		id := binary.LittleEndian.Uint64(kayit[:8])
+		if _, bulundu := d.ofsetler[id]; !bulundu || seen[id] {
+			continue
+		}
+
+		n, err := vektorDosya.WriteAt(kayit, yeniOfset)
+		if err != nil {
+			return hataKapat(err)
+		}
+		if n != len(kayit) {
+			return hataKapat(os.ErrInvalid)
+		}
+
+		seen[id] = true
+		yeniOfset += kayitBoyutu
 	}
 
-	if vektorBilgi.Size() > 0 {
+	if err := vektorDosya.Truncate(yeniOfset); err != nil {
+		return hataKapat(err)
+	}
+
+	if err := metinDosya.Sync(); err != nil {
+		return hataKapat(err)
+	}
+	if err := vektorDosya.Sync(); err != nil {
+		return hataKapat(err)
+	}
+
+	bilgi, err = vektorDosya.Stat()
+	if err != nil {
+		return hataKapat(err)
+	}
+
+	if bilgi.Size() > 0 {
 		d.mmapAlan, err = unix.Mmap(
 			int(vektorDosya.Fd()),
 			0,
-			int(vektorBilgi.Size()),
+			int(bilgi.Size()),
 			unix.PROT_READ,
 			unix.MAP_SHARED,
 		)
-
 		if err != nil {
-			metinDosya.Close()
-			vektorDosya.Close()
-			return nil, err
+			return hataKapat(err)
 		}
 	}
 
 	return d, nil
 }
+
 func (d *DiskDepo) Kaydet(id uint64, metin string, v []byte) error {
 	d.kilit.Lock()
 	defer d.kilit.Unlock()
@@ -275,64 +245,79 @@ func (d *DiskDepo) Kaydet(id uint64, metin string, v []byte) error {
 	}
 
 	if len(v) != vektor.Bayt {
-		return ErrYapilmadi
+		return os.ErrInvalid
 	}
 
 	if uint64(len(metin)) > uint64(^uint32(0)) {
-		return ErrYapilmadi
+		return os.ErrInvalid
 	}
-
-	metinBaytlari := []byte(metin)
-
-	metinKaydi := make([]byte, 16+len(metinBaytlari))
-
-	binary.LittleEndian.PutUint64(metinKaydi[0:8], id)
-	binary.LittleEndian.PutUint32(metinKaydi[8:12], uint32(len(metinBaytlari)))
-	binary.LittleEndian.PutUint32(metinKaydi[12:16], crc32.ChecksumIEEE(metinBaytlari))
-
-	copy(metinKaydi[16:], metinBaytlari)
 
 	metinBilgi, err := d.metinDosya.Stat()
 	if err != nil {
 		return err
 	}
 
-	metinOfset := metinBilgi.Size()
-
-	_, err = d.metinDosya.WriteAt(metinKaydi, metinOfset)
-	if err != nil {
-		return err
-	}
-
-	err = d.metinDosya.Sync()
-	if err != nil {
-		d.metinDosya.Truncate(metinOfset)
-		return err
-	}
-
 	vektorBilgi, err := d.vektorDosya.Stat()
 	if err != nil {
-		d.metinDosya.Truncate(metinOfset)
-		d.metinDosya.Sync()
 		return err
 	}
 
-	vektorKaydi := make([]byte, 8+len(v))
-
-	binary.LittleEndian.PutUint64(vektorKaydi[0:8], id)
-	copy(vektorKaydi[8:], v)
-
+	metinOfset := metinBilgi.Size()
 	vektorOfset := vektorBilgi.Size()
 
-	_, err = d.vektorDosya.WriteAt(vektorKaydi, vektorOfset)
-	if err != nil {
-		d.vektorDosya.Truncate(vektorOfset)
+	metinBayt := make([]byte, 16+len(metin))
+	binary.LittleEndian.PutUint64(metinBayt[:8], id)
+	binary.LittleEndian.PutUint32(metinBayt[8:12], uint32(len(metin)))
+	binary.LittleEndian.PutUint32(metinBayt[12:16], crc32.ChecksumIEEE([]byte(metin)))
+	copy(metinBayt[16:], metin)
+
+	n, err := d.metinDosya.WriteAt(metinBayt, metinOfset)
+	if err != nil || n != len(metinBayt) {
+		d.metinDosya.Truncate(metinOfset)
+		d.metinDosya.Sync()
+		if err != nil {
+			return err
+		}
+		return syscall.EIO
+	}
+
+	if err := d.metinDosya.Sync(); err != nil {
 		d.metinDosya.Truncate(metinOfset)
 		d.metinDosya.Sync()
 		return err
 	}
 
-	err = d.vektorDosya.Sync()
+	vektorKaydi := make([]byte, 8+vektor.Bayt)
+	binary.LittleEndian.PutUint64(vektorKaydi[:8], id)
+	copy(vektorKaydi[8:], v)
+
+	n, err = d.vektorDosya.WriteAt(vektorKaydi, vektorOfset)
+	if err != nil || n != len(vektorKaydi) {
+		d.vektorDosya.Truncate(vektorOfset)
+		d.vektorDosya.Sync()
+		d.metinDosya.Truncate(metinOfset)
+		d.metinDosya.Sync()
+		if err != nil {
+			return err
+		}
+		return syscall.EIO
+	}
+
+	if err := d.vektorDosya.Sync(); err != nil {
+		d.vektorDosya.Truncate(vektorOfset)
+		d.vektorDosya.Sync()
+		d.metinDosya.Truncate(metinOfset)
+		d.metinDosya.Sync()
+		return err
+	}
+
+	yeniMmap, err := unix.Mmap(
+		int(d.vektorDosya.Fd()),
+		0,
+		int(vektorOfset+int64(len(vektorKaydi))),
+		unix.PROT_READ,
+		unix.MAP_SHARED,
+	)
 	if err != nil {
 		d.vektorDosya.Truncate(vektorOfset)
 		d.vektorDosya.Sync()
@@ -341,6 +326,18 @@ func (d *DiskDepo) Kaydet(id uint64, metin string, v []byte) error {
 		return err
 	}
 
+	if len(d.mmapAlan) > 0 {
+		if err := unix.Munmap(d.mmapAlan); err != nil {
+			unix.Munmap(yeniMmap)
+			d.vektorDosya.Truncate(vektorOfset)
+			d.vektorDosya.Sync()
+			d.metinDosya.Truncate(metinOfset)
+			d.metinDosya.Sync()
+			return err
+		}
+	}
+
+	d.mmapAlan = yeniMmap
 	d.ofsetler[id] = metinOfset
 
 	return nil
@@ -356,35 +353,111 @@ func (d *DiskDepo) Getir(id uint64) (string, bool, error) {
 	}
 
 	baslik := make([]byte, 16)
-
-	_, err := d.metinDosya.ReadAt(baslik, ofset)
+	n, err := d.metinDosya.ReadAt(baslik, ofset)
 	if err != nil {
 		return "", false, err
+	}
+	if n != len(baslik) {
+		return "", false, syscall.EIO
 	}
 
 	uzunluk := binary.LittleEndian.Uint32(baslik[8:12])
+	beklenenCRC := binary.LittleEndian.Uint32(baslik[12:16])
 
-	metinBaytlari := make([]byte, uzunluk)
-
-	_, err = d.metinDosya.ReadAt(metinBaytlari, ofset+16)
+	metin := make([]byte, int(uzunluk))
+	n, err = d.metinDosya.ReadAt(metin, ofset+16)
 	if err != nil {
 		return "", false, err
 	}
+	if n != len(metin) {
+		return "", false, syscall.EIO
+	}
 
-	return string(metinBaytlari), true, nil
+	if crc32.ChecksumIEEE(metin) != beklenenCRC {
+		return "", false, os.ErrInvalid
+	}
+
+	return string(metin), true, nil
 }
 
 func (d *DiskDepo) Ara(sorgu []float32, k int) ([]vektor.Sonuc, error) {
-	// TODO
-	return nil, ErrYapilmadi
+	d.kilit.RLock()
+	defer d.kilit.RUnlock()
+
+	if len(sorgu) != vektor.Boyut {
+		return nil, os.ErrInvalid
+	}
+
+	if k <= 0 || len(d.mmapAlan) == 0 {
+		return []vektor.Sonuc{}, nil
+	}
+
+	kayitBoyutu := 8 + vektor.Bayt
+	sonuclar := make([]vektor.Sonuc, 0)
+
+	for ofset := 0; ofset+kayitBoyutu <= len(d.mmapAlan); ofset += kayitBoyutu {
+		kayit := d.mmapAlan[ofset : ofset+kayitBoyutu]
+
+		id := binary.LittleEndian.Uint64(kayit[:8])
+		vektorVerisi, err := vektor.Coz(kayit[8:])
+		if err != nil {
+			return nil, err
+		}
+
+		metinOfset, bulundu := d.ofsetler[id]
+		if !bulundu {
+			continue
+		}
+
+		baslik := make([]byte, 16)
+		if _, err := d.metinDosya.ReadAt(baslik, metinOfset); err != nil {
+			return nil, err
+		}
+
+		uzunluk := binary.LittleEndian.Uint32(baslik[8:12])
+		metin := make([]byte, int(uzunluk))
+
+		if _, err := d.metinDosya.ReadAt(metin, metinOfset+16); err != nil {
+			return nil, err
+		}
+
+		sonuclar = append(sonuclar, vektor.Sonuc{
+			ID:    id,
+			Skor:  vektor.IcCarpim(sorgu, vektorVerisi),
+			Metin: string(metin),
+		})
+	}
+
+	return vektor.EnIyiK(sonuclar, k), nil
 }
 
 func (d *DiskDepo) Sayi() int {
-	// TODO
-	return 0
+	d.kilit.RLock()
+	defer d.kilit.RUnlock()
+
+	return len(d.ofsetler)
 }
 
 func (d *DiskDepo) Kapat() error {
-	// TODO: munmap, close
-	return nil
+	d.kilit.Lock()
+	defer d.kilit.Unlock()
+
+	var ilkHata error
+
+	if len(d.mmapAlan) > 0 {
+		if err := unix.Munmap(d.mmapAlan); err != nil {
+			ilkHata = err
+		}
+		d.mmapAlan = nil
+	}
+
+	if err := d.metinDosya.Close(); err != nil && ilkHata == nil {
+		ilkHata = err
+	}
+
+	if err := d.vektorDosya.Close(); err != nil && ilkHata == nil {
+		ilkHata = err
+	}
+
+	return ilkHata
 }
