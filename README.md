@@ -328,3 +328,35 @@ done
 | 5 Düğüm | 25.35 ms | 6.79 ms | 7.32 ms | 13.15 ms | 7.06 ms |
 
 **Yorum:** Veri seti küçük olduğu için arama süresi yerine ağ/gRPC gidiş-dönüş ve koordinatör birleştirme maliyeti baskındır. İlk istekteki ısınma hariç tutulduğunda düğüm sayısı 1'den 5'e çıkmasına rağmen ortalama süre yalnızca `~0.85 ms` artmıştır. Bu durum paralel scatter-gather yaklaşımının beklentiyi karşıladığını ve ölçeklenebilir şekilde çalıştığını gösterir.
+
+### T1 — Dağılım Analizi (`STATS` Çıktısı)
+
+* **Komut:** `echo "STATS" | nc localhost 7000`
+* **Çıktı:**
+  ```text
+  DUGUM 1 172.18.0.4:7100 CANLI 2198
+  DUGUM 2 172.18.0.5:7100 CANLI 2201
+  DUGUM 3 172.18.0.6:7100 CANLI 2238
+  DUGUM 4 172.18.0.7:7100 CANLI 2288
+  DUGUM 5 172.18.0.8:7100 CANLI 2277
+  TOPLAM 5631
+'''
+
+| Düğüm | Durum | Kayıt Sayısı | Pay (%) | Ortalamadan Sapma |
+|---|---|---|---|---|
+| Düğüm 1 | `CANLI` | 2.198 | %19,62 | -%1,89 |
+| Düğüm 2 | `CANLI` | 2.201 | %19,65 | -%1,76 |
+| Düğüm 3 | `CANLI` | 2.238 | %19,98 | -%0,11 |
+| Düğüm 4 | `CANLI` | 2.288 | %20,42 | +%2,12 |
+| Düğüm 5 | `CANLI` | 2.277 | %20,33 | +%1,63 |
+| **Toplam Kopya (R=2)** | — | **11.202** | **%100,00** | *(ort: 2.240,4)* |
+
+* **Ölçüt Hesabı ve Değerlendirme:**
+  * **Toplam kopya:** 2198 + 2201 + 2238 + 2288 + 2277 = 11.202 (replikasyon R=2, benzersiz kayıt: `5.631`)
+  * **Beklenen ortalama (düğüm başına):** 11.202 / 5 = 2.240,4 kayıt (`%20,00`)
+  * **En düşük düğüm (Düğüm 1):** `2.198` kayıt → sapma: `-%1,89`
+  * **En yüksek düğüm (Düğüm 4):** `2.288` kayıt → sapma: `+%2,12`
+  * **Maksimum / Minimum oranı:** `2288 / 2198 = 1,04` (fark: `90` kayıt, `0,80` puan)
+  * **Sonuç:** 5 düğümün tamamı `CANLI` durumdadır. Ortalamadan sapma `±%2,12` seviyesinde ve oldukça dengeli olduğu için dağılım **6.1 denge ölçütüne uygundur**.
+
+
