@@ -302,3 +302,15 @@ yeni eşleme kullanıma alınır.
 `Ara` işlemi okuma kilidi (`RLock`), `Kaydet` işlemi ise yazma kilidi
 (`Lock`) kullanır. Böylece eşleme yenilenirken arama işleminin eski
 eşlemeye erişmesi engellenir.
+
+## Bonus Ölçüm M4: Düğüm Sayısına Göre ASK 10 Süresi
+
+Küme `DEPO=disk EMBEDDER=sahte-embedder` ile çalıştırılarak `ASK 10 test sorusu` sorgusu 1, 3 ve 5 canlı düğümde 3'er kez ölçülmüştür (ortam: macOS, Docker Desktop, toplam 330 benzersiz kayıt):
+
+| Düğüm Sayısı | Tekrar 1 | Tekrar 2 | Tekrar 3 | Ortalama | Isınma Hariç Ort. |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| 1 Düğüm | 8.34 ms | 6.62 ms | 5.79 ms | 6.92 ms | 6.21 ms |
+| 3 Düğüm | 10.97 ms | 6.40 ms | 6.96 ms | 8.11 ms | 6.68 ms |
+| 5 Düğüm | 25.35 ms | 6.79 ms | 7.32 ms | 13.15 ms | 7.06 ms |
+
+**Yorum:** Veri seti küçük olduğu için arama süresi yerine ağ/gRPC gidiş-dönüş ve koordinatör birleştirme maliyeti baskındır. İlk istekteki ısınma hariç tutulduğunda düğüm sayısı 1'den 5'e çıkmasına rağmen ortalama süre yalnızca `~0.85 ms` artmıştır. Bu durum paralel scatter-gather yaklaşımının ölçeklenebilir şekilde çalıştığını gösterir.
