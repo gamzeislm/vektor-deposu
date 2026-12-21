@@ -359,4 +359,59 @@ done
   * **Maksimum / Minimum oranı:** `2288 / 2198 = 1,04` (fark: `90` kayıt, `0,80` puan)
   * **Sonuç:** 5 düğümün tamamı `CANLI` durumdadır. Ortalamadan sapma `±%2,12` seviyesinde ve oldukça dengeli olduğu için dağılım **6.1 denge ölçütüne uygundur**.
 
+## M1 — ASK Performans Ölçümü
 
+**Komut:**
+
+```bash
+docker compose exec koordinator yuk sor -n 100 -k 10
+```
+
+**Sonuçlar:**
+
+| Ölçüt | Sonuç |
+|---|---:|
+| Başarılı ASK isteği | 100 / 100 |
+| Yanıt veren düğüm | 5 / 5 |
+| İşlem hızı | 1.498,2 ASK/sn |
+| Ortalama gecikme | 0,66 ms |
+
+Testte 100 ASK isteği başarıyla tamamlanmış ve beş düğümün tamamından yanıt alınmıştır.
+
+## M2 — 10.000 ADD Performans Ölçümü
+
+**Komut:**
+
+```bash
+docker compose exec koordinator yuk ekle -n 10000 -es 8
+```
+
+**Sonuçlar:**
+
+| Ölçüt | Sonuç |
+|---|---:|
+| Başarılı ADD | 10.000 / 10.000 |
+| İşlem hızı | 1.422,6 ADD/sn |
+| Ortalama gecikme | 5,62 ms |
+
+10.000 ADD isteğinin tamamı başarıyla gerçekleştirilmiştir.
+
+## M3 — Sistem Çağrıları Ölçümü
+
+**Komut:**
+
+```bash
+bash scripts/strace-dugum.sh 1 yuk ekle -n 1000 -es 1
+```
+
+**Sonuçlar:**
+
+| Ölçüt | Sonuç |
+|---|---:|
+| Başarılı ADD | 1.000 / 1.000 |
+| İşlem hızı | 771,5 ADD/sn |
+| Toplam sistem çağrısı | 9.598 |
+
+Strace ile bir düğüm üzerindeki 1.000 ADD işlemi izlenmiş ve sistem çağrıları kaydedilmiştir.
+
+**Ölçüm notu:** Bu ölçümlerin gerçekleştirildiği yapılandırmada `DEPO=bellek` ve `EMBEDDER=sahte-embedder` kullanılmıştır. Bu nedenle M3 sonucu DiskDepo'nun disk yazma performansını temsil etmez. Sayfa önbelleği ve disk ölçümleri bu sonuçlara dahil değildir.
