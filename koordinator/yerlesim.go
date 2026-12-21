@@ -235,6 +235,9 @@ func (y *ShardYerlesim) Ekle(ctx context.Context, id uint64, metin string, v []b
 	if len(yazilanlar) < y.kopya {
 		return ErrYetersizKopya
 	}
+	if len(yazilanlar) > y.kopya {
+		yazilanlar = yazilanlar[:y.kopya]
+	}
 
 	// 5. Önce katalog.log'a yaz + fsync, sonra bellekteki kataloğa ekle.
 	if err := y.katalogaYaz(id, yazilanlar); err != nil {
@@ -350,4 +353,15 @@ func (y *ShardYerlesim) Toplam() int {
 	y.mu.RLock()
 	defer y.mu.RUnlock()
 	return len(y.katalog)
+}
+
+func (y *ShardYerlesim) Kapat() error {
+	y.yazMu.Lock()
+	defer y.yazMu.Unlock()
+	if y.katalogDos == nil {
+		return nil
+	}
+	err := y.katalogDos.Close()
+	y.katalogDos = nil
+	return err
 }
