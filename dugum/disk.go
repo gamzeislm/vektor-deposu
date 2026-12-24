@@ -395,40 +395,64 @@ func (d *DiskDepo) Ara(sorgu []float32, k int) ([]vektor.Sonuc, error) {
 	kayitBoyutu := 8 + vektor.Bayt
 	sonuclar := make([]vektor.Sonuc, 0)
 
+	// İlk aşama: Mmap üzerinden vektörleri tara.
+	// Bu aşamada metin dosyasına erişme.
 	for ofset := 0; ofset+kayitBoyutu <= len(d.mmapAlan); ofset += kayitBoyutu {
 		kayit := d.mmapAlan[ofset : ofset+kayitBoyutu]
 
 		id := binary.LittleEndian.Uint64(kayit[:8])
+
 		vektorVerisi, err := vektor.Coz(kayit[8:])
 		if err != nil {
 			return nil, err
 		}
 
-		metinOfset, bulundu := d.ofsetler[id]
-		if !bulundu {
+		if _, bulundu := d.ofsetler[id]; !bulundu {
 			continue
 		}
 
-		baslik := make([]byte, 16)
-		if _, err := d.metinDosya.ReadAt(baslik, metinOfset); err != nil {
-			return nil, err
-		}
-
-		uzunluk := binary.LittleEndian.Uint32(baslik[8:12])
-		metin := make([]byte, int(uzunluk))
-
-		if _, err := d.metinDosya.ReadAt(metin, metinOfset+16); err != nil {
-			return nil, err
-		}
-
 		sonuclar = append(sonuclar, vektor.Sonuc{
-			ID:    id,
-			Skor:  vektor.IcCarpim(sorgu, vektorVerisi),
-			Metin: string(metin),
+			ID:   id,
+			Skor: vektor.IcCarpim(sorgu, vektorVerisi),
 		})
 	}
 
-	return vektor.EnIyiK(sonuclar, k), nil
+	// İkinci aşama: En iyi k sonucu seç.
+	sonuclar = vektor.EnIyiK(sonuclar, k)
+
+	// Üçüncü aşama: Yalnızca seçilen sonuçların metinlerini oku.
+	for i := range sonuclar {
+		ofset := d.ofsetler[sonuclar[i].ID]
+
+		baslik := make([]byte, 16)
+		n, err := d.metinDosya.ReadAt(baslik, ofset)
+		if err != nil {
+			return nil, err
+		}
+		if n != len(baslik) {
+			return nil, syscall.EIO
+		}
+
+		uzunluk := binary.LittleEndian.Uint32(baslik[8:12])
+		beklenenCRC := binary.LittleEndian.Uint32(baslik[12:16])
+
+		metin := make([]byte, int(uzunluk))
+		n, err = d.metinDosya.ReadAt(metin, ofset+16)
+		if err != nil {
+			return nil, err
+		}
+		if n != len(metin) {
+			return nil, syscall.EIO
+		}
+
+		if crc32.ChecksumIEEE(metin) != beklenenCRC {
+			return nil, os.ErrInvalid
+		}
+
+		sonuclar[i].Metin = string(metin)
+	}
+
+	return sonuclar, nil
 }
 
 func (d *DiskDepo) Sayi() int {

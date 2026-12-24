@@ -415,3 +415,93 @@ bash scripts/strace-dugum.sh 1 yuk ekle -n 1000 -es 1
 Strace ile bir düğüm üzerindeki 1.000 ADD işlemi izlenmiş ve sistem çağrıları kaydedilmiştir.
 
 **Ölçüm notu:** Bu ölçümlerin gerçekleştirildiği yapılandırmada `DEPO=bellek` ve `EMBEDDER=sahte-embedder` kullanılmıştır. Bu nedenle M3 sonucu DiskDepo'nun disk yazma performansını temsil etmez. Sayfa önbelleği ve disk ölçümleri bu sonuçlara dahil değildir.
+## M5 — Bonus Disk Yazma ve mmap Karşılaştırmaları
+
+### 1. Disk yazma karşılaştırmaları
+
+10.000 kayıtla yapılan ölçümlerde her yöntem üç kez çalıştırılmış ve ortalama süre hesaplanmıştır.
+
+#### Deney ortamı
+
+- İşletim sistemi: Linux WSL2, x86_64
+- İşlemci: Intel Pentium Silver N5000 @ 1.10 GHz
+- İşlemci sayısı: 4
+- Disk: WSL2 sanal diskleri
+- Çalıştırma: WSL2 terminali, Docker kullanılmadan
+
+#### write ve writev
+
+| Yöntem | 1. ölçüm | 2. ölçüm | 3. ölçüm | Ortalama |
+|---|---:|---:|---:|---:|
+| İki write + fsync | 0,507 | 0,326 | 0,172 | 0,335 sn |
+| writev + fsync | 0,175 | 0,223 | 0,367 | 0,255 sn |
+
+#### fsync ve fdatasync
+
+| Yöntem | 1. ölçüm | 2. ölçüm | 3. ölçüm | Ortalama |
+|---|---:|---:|---:|---:|
+| İki write + fsync | 0,507 | 0,326 | 0,172 | 0,335 sn |
+| İki write + fdatasync | 0,165 | 0,707 | 0,164 | 0,345 sn |
+
+#### fallocate karşılaştırması
+
+| Yöntem | 1. ölçüm | 2. ölçüm | 3. ölçüm | Ortalama |
+|---|---:|---:|---:|---:|
+| İki write + fsync + fallocate | 0,676 | 0,550 | 0,181 | 0,469 sn |
+| writev + fsync + fallocate | 0,103 | 0,138 | 0,162 | 0,134 sn |
+
+fallocate işlemi süre ölçümünden önce yapıldığı için tabloda bu işlemin süresi bulunmamaktadır. fdatasync + fallocate kombinasyonu ölçülmemiştir.
+
+#### Değerlendirme
+
+writev, fallocate kullanılmayan ölçümde daha düşük ortalama süre vermiştir. fdatasync, bu deneyde fsync'ten daha hızlı çıkmamıştır. fallocate sonuçları kullanılan yazma yöntemine göre değişmiştir. Tekrarlar arasındaki süre farklılıkları nedeniyle kesin bir performans üstünlüğü çıkarılamaz. WSL2 sanallaştırması, önbellek ve sistem yükü sonuçları etkilemiş olabilir.
+
+
+
+### 2. mmap arama ve madvise karşılaştırmaları
+
+200.000 vektör içeren yaklaşık 309 MB boyutundaki `/tmp/v.dat` dosyası kullanılmıştır. Her yöntem üç kez çalıştırılmış ve sürelerin aritmetik ortalaması alınmıştır.
+
+Komut örnekleri:
+
+```bash
+./ara-m5 mmap /tmp/v.dat
+./ara-m5 mmap /tmp/v.dat seq
+./ara-m5 mmap /tmp/v.dat willneed
+./ara-m5 mmap /tmp/v.dat soguk
+./ara-m5 mmap /tmp/v.dat soguk seq
+./ara-m5 mmap /tmp/v.dat soguk willneed
+```
+
+| Yöntem | Önbellek | 1. ölçüm | 2. ölçüm | 3. ölçüm | Ortalama |
+|---|---|---:|---:|---:|---:|
+| Normal mmap | Sıcak | 1,381 | 0,810 | 0,758 | 0,983 sn |
+| MADV_SEQUENTIAL | Sıcak | 0,771 | 0,752 | 0,667 | 0,730 sn |
+| MADV_WILLNEED | Sıcak | 5,851 | 0,816 | 2,358 | 3,008 sn |
+| Normal mmap | Soğuk | 1,085 | 0,760 | 0,786 | 0,877 sn |
+| MADV_SEQUENTIAL | Soğuk | 3,694 | 0,668 | 0,743 | 1,702 sn |
+| MADV_WILLNEED | Soğuk | 0,778 | 0,937 | 0,916 | 0,877 sn |
+
+Süreler saniye cinsindendir.
+
+#### Değerlendirme
+
+- Sıcak önbellekte MADV_SEQUENTIAL ortalama arama süresini normal mmap ölçümüne göre yaklaşık %25,7 azaltmıştır.
+- Soğuk önbellekte MADV_SEQUENTIAL sonuçları değişkenlik göstermiştir. İlk ölçüm diğer iki ölçümden belirgin biçimde yüksektir.
+- MADV_WILLNEED sıcak önbellekte daha iyi sonuç vermemiştir. Soğuk önbellekte normal mmap ile aynı ortalama süre ölçülmüştür.
+- Ölçümlerde major page fault sayısı 0 olarak raporlanmıştır.
+- İlk çalıştırmalardaki süre farklılıkları ve önbellek davranışı sonuçları etkilemiştir. madvise seçenekleri performansı her koşulda artırmamaktadır.
+
+### 3. Test ortamı
+
+| Özellik | Bilgi |
+|---|---|
+| İşlemci | Intel Pentium Silver N5000 @ 1.10 GHz |
+| CPU sayısı | 4 |
+| İşletim sistemi | Linux (WSL2) |
+| Kernel | 6.18.58.1-microsoft-standard-WSL2 |
+| Mimari | x86_64 |
+| Çalışma ortamı | Windows üzerinde Ubuntu / WSL2 |
+| Disk | WSL2 sanal diskleri |
+
+**Ölçüm notu:** Sonuçlar kullanılan donanım, işletim sistemi, disk ve sayfa önbelleği durumuna bağlı olarak değişebilir. WSL2 ortamındaki sanal disk ölçümleri fiziksel disk performansını doğrudan temsil etmez.
