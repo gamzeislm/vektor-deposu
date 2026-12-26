@@ -498,3 +498,66 @@ Düğüm 4: 3981 (-19 / -%0,48)
 Düğüm 5: 3994 (-6 / -%0,15)
 En büyük sapma: Düğüm 2 (4023) → +23 kayıt (%0,58)
 Sonuç: Dağılım 6.1'deki ölçüte uygundur.
+
+
+
+### T2 ve T3 — Otomatik Çökme ve Kurtarma Testi Sonucu (`scripts/cokme-testi.sh`)
+> **T2 Geçme koşulu:** 1 düğüm `kill -9` sonrası `GET` ve `ASK 10` sonuçları çökmeden öncekiyle aynı döner.  
+> **T3 Geçme koşulu:** `ADD` yükü sürerken rastgele 1 düğüm `kill -9` ve yeniden başlatma sonrası kayıtlar okunabilir ve küme tutarlı açılır.
+
+```text
+$ ./scripts/cokme-testi.sh
+==> T2 testi basliyor...
+T2 (1 dugum kill -9, 100 GET + 5 ASK):  GECTI
+==> T3 testi basliyor...
+T3 (yuk altinda kill -9 ve yeniden baslatma): GECTI
+
+
+
+### T4 — 5.000 ADD sonrası koordinatör `kill -9`, yeniden başlat
+> **Geçme koşulu:** 5.000 `id`'nin hepsi `GET` ile okunabilir, yeni `ADD`'ler devam eder.
+
+#### Koordinatör Çökme, Yeniden Başlatma ve Doğrulama Çıktısı
+```text
+$ docker kill -s KILL vektor-deposu-koordinator-1
+vektor-deposu-koordinator-1
+
+$ docker compose start koordinator
+[+] start 1/1
+ ✔ Container vektor-deposu-koordinator-1 Started
+
+$ echo "STATS" | nc localhost 7000
+DUGUM 1 172.18.0.4:7100 CANLI 1998
+DUGUM 2 172.18.0.5:7100 CANLI 1985
+DUGUM 3 172.18.0.6:7100 CANLI 2000
+DUGUM 4 172.18.0.7:7100 CANLI 2016
+DUGUM 5 172.18.0.8:7100 CANLI 2001
+TOPLAM 5000
+
+$ echo "GET 1000000" | nc localhost 7000
+TEXT Köyün ebesi 33. gün bağ evinde gümüş bir yüzük hediye etti.
+
+$ echo "GET 1004999" | nc localhost 7000
+TEXT Kalenin muhafızı 332. gün bağ evinde eski bir harita buldu.
+
+$ echo "ADD 9999999 T4 kurtarma sonrasi yeni kayit" | nc localhost 7000
+OK
+
+$ echo "GET 9999999" | nc localhost 7000
+TEXT T4 kurtarma sonrasi yeni kayit
+
+
+
+
+### T5 — Tek düğüm, 1.000.000 vektör (~1,5 GB)
+> **Geçme koşulu:** `ASK 10` sıcak önbellekte **2 saniyenin altında** döner.
+
+#### Test Çıktısı (`cmd/t5`)
+```text
+$ go run ./cmd/t5
+DiskDepo aciliyor...
+DiskDepo acildi (3.562s). Kayit sayisi: 1000000
+Donen sonuc: 10
+ASK 10 (sicak onbellek) suresi: 757.031208ms
+SONUC: T5 GECTI (< 2 sn, 1.000.000 kayit)
+
