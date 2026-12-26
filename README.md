@@ -329,154 +329,8 @@ done
 
 **Yorum:** Veri seti küçük olduğu için arama süresi yerine ağ/gRPC gidiş-dönüş ve koordinatör birleştirme maliyeti baskındır. İlk istekteki ısınma hariç tutulduğunda düğüm sayısı 1'den 5'e çıkmasına rağmen ortalama süre yalnızca `~0.85 ms` artmıştır. Bu durum paralel scatter-gather yaklaşımının beklentiyi karşıladığını ve ölçeklenebilir şekilde çalıştığını gösterir.
 
-
-## M1 — ASK Performans Ölçümü
-
-**Komut:**
-
-```bash
-docker compose exec koordinator yuk sor -n 100 -k 10
-```
-
-**Sonuçlar:**
-
-| Ölçüt | Sonuç |
-|---|---:|
-| Başarılı ASK isteği | 100 / 100 |
-| Yanıt veren düğüm | 5 / 5 |
-| İşlem hızı | 1.498,2 ASK/sn |
-| Ortalama gecikme | 0,66 ms |
-
-Testte 100 ASK isteği başarıyla tamamlanmış ve beş düğümün tamamından yanıt alınmıştır.
-
-## M2 — 10.000 ADD Performans Ölçümü
-
-**Komut:**
-
-```bash
-docker compose exec koordinator yuk ekle -n 10000 -es 8
-```
-
-**Sonuçlar:**
-
-| Ölçüt | Sonuç |
-|---|---:|
-| Başarılı ADD | 10.000 / 10.000 |
-| İşlem hızı | 1.422,6 ADD/sn |
-| Ortalama gecikme | 5,62 ms |
-
-10.000 ADD isteğinin tamamı başarıyla gerçekleştirilmiştir.
-
-## M3 — Sistem Çağrıları Ölçümü
-
-**Komut:**
-
-```bash
-bash scripts/strace-dugum.sh 1 yuk ekle -n 1000 -es 1
-```
-
-**Sonuçlar:**
-
-| Ölçüt | Sonuç |
-|---|---:|
-| Başarılı ADD | 1.000 / 1.000 |
-| İşlem hızı | 771,5 ADD/sn |
-| Toplam sistem çağrısı | 9.598 |
-
-Strace ile bir düğüm üzerindeki 1.000 ADD işlemi izlenmiş ve sistem çağrıları kaydedilmiştir.
-
-**Ölçüm notu:** Bu ölçümlerin gerçekleştirildiği yapılandırmada `DEPO=bellek` ve `EMBEDDER=sahte-embedder` kullanılmıştır. Bu nedenle M3 sonucu DiskDepo'nun disk yazma performansını temsil etmez. Sayfa önbelleği ve disk ölçümleri bu sonuçlara dahil değildir.
-## M5 — Bonus Disk Yazma ve mmap Karşılaştırmaları
-
-### 1. Disk yazma karşılaştırmaları
-
-10.000 kayıtla yapılan ölçümlerde her yöntem üç kez çalıştırılmış ve ortalama süre hesaplanmıştır.
-
-#### Deney ortamı
-
-- İşletim sistemi: Linux WSL2, x86_64
-- İşlemci: Intel Pentium Silver N5000 @ 1.10 GHz
-- İşlemci sayısı: 4
-- Disk: WSL2 sanal diskleri
-- Çalıştırma: WSL2 terminali, Docker kullanılmadan
-
-#### write ve writev
-
-| Yöntem | 1. ölçüm | 2. ölçüm | 3. ölçüm | Ortalama |
-|---|---:|---:|---:|---:|
-| İki write + fsync | 0,507 | 0,326 | 0,172 | 0,335 sn |
-| writev + fsync | 0,175 | 0,223 | 0,367 | 0,255 sn |
-
-#### fsync ve fdatasync
-
-| Yöntem | 1. ölçüm | 2. ölçüm | 3. ölçüm | Ortalama |
-|---|---:|---:|---:|---:|
-| İki write + fsync | 0,507 | 0,326 | 0,172 | 0,335 sn |
-| İki write + fdatasync | 0,165 | 0,707 | 0,164 | 0,345 sn |
-
-#### fallocate karşılaştırması
-
-| Yöntem | 1. ölçüm | 2. ölçüm | 3. ölçüm | Ortalama |
-|---|---:|---:|---:|---:|
-| İki write + fsync + fallocate | 0,676 | 0,550 | 0,181 | 0,469 sn |
-| writev + fsync + fallocate | 0,103 | 0,138 | 0,162 | 0,134 sn |
-
-fallocate işlemi süre ölçümünden önce yapıldığı için tabloda bu işlemin süresi bulunmamaktadır. fdatasync + fallocate kombinasyonu ölçülmemiştir.
-
-#### Değerlendirme
-
-writev, fallocate kullanılmayan ölçümde daha düşük ortalama süre vermiştir. fdatasync, bu deneyde fsync'ten daha hızlı çıkmamıştır. fallocate sonuçları kullanılan yazma yöntemine göre değişmiştir. Tekrarlar arasındaki süre farklılıkları nedeniyle kesin bir performans üstünlüğü çıkarılamaz. WSL2 sanallaştırması, önbellek ve sistem yükü sonuçları etkilemiş olabilir.
-
-
-
-### 2. mmap arama ve madvise karşılaştırmaları
-
-200.000 vektör içeren yaklaşık 309 MB boyutundaki `/tmp/v.dat` dosyası kullanılmıştır. Her yöntem üç kez çalıştırılmış ve sürelerin aritmetik ortalaması alınmıştır.
-
-Komut örnekleri:
-
-```bash
-./ara-m5 mmap /tmp/v.dat
-./ara-m5 mmap /tmp/v.dat seq
-./ara-m5 mmap /tmp/v.dat willneed
-./ara-m5 mmap /tmp/v.dat soguk
-./ara-m5 mmap /tmp/v.dat soguk seq
-./ara-m5 mmap /tmp/v.dat soguk willneed
-```
-
-| Yöntem | Önbellek | 1. ölçüm | 2. ölçüm | 3. ölçüm | Ortalama |
-|---|---|---:|---:|---:|---:|
-| Normal mmap | Sıcak | 1,381 | 0,810 | 0,758 | 0,983 sn |
-| MADV_SEQUENTIAL | Sıcak | 0,771 | 0,752 | 0,667 | 0,730 sn |
-| MADV_WILLNEED | Sıcak | 5,851 | 0,816 | 2,358 | 3,008 sn |
-| Normal mmap | Soğuk | 1,085 | 0,760 | 0,786 | 0,877 sn |
-| MADV_SEQUENTIAL | Soğuk | 3,694 | 0,668 | 0,743 | 1,702 sn |
-| MADV_WILLNEED | Soğuk | 0,778 | 0,937 | 0,916 | 0,877 sn |
-
-Süreler saniye cinsindendir.
-
-#### Değerlendirme
-
-- Sıcak önbellekte MADV_SEQUENTIAL ortalama arama süresini normal mmap ölçümüne göre yaklaşık %25,7 azaltmıştır.
-- Soğuk önbellekte MADV_SEQUENTIAL sonuçları değişkenlik göstermiştir. İlk ölçüm diğer iki ölçümden belirgin biçimde yüksektir.
-- MADV_WILLNEED sıcak önbellekte daha iyi sonuç vermemiştir. Soğuk önbellekte normal mmap ile aynı ortalama süre ölçülmüştür.
-- Ölçümlerde major page fault sayısı 0 olarak raporlanmıştır.
-- İlk çalıştırmalardaki süre farklılıkları ve önbellek davranışı sonuçları etkilemiştir. madvise seçenekleri performansı her koşulda artırmamaktadır.
-
-### 3. Test ortamı
-
-| Özellik | Bilgi |
-|---|---|
-| İşlemci | Intel Pentium Silver N5000 @ 1.10 GHz |
-| CPU sayısı | 4 |
-| İşletim sistemi | Linux (WSL2) |
-| Kernel | 6.18.58.1-microsoft-standard-WSL2 |
-| Mimari | x86_64 |
-| Çalışma ortamı | Windows üzerinde Ubuntu / WSL2 |
-| Disk | WSL2 sanal diskleri |
-
-**Ölçüm notu:** Sonuçlar kullanılan donanım, işletim sistemi, disk ve sayfa önbelleği durumuna bağlı olarak değişebilir. WSL2 ortamındaki sanal disk ölçümleri fiziksel disk performansını doğrudan temsil etmez.
 ## T1 ve 6.1 Dağılım Analizi (R=2, 5 Düğüm, 10.000 ADD)
+
 ### Dağılım (`STATS` Çıktısı)
 ```text
 DUGUM 1 172.18.0.3:7100 CANLI 4019
@@ -498,3 +352,65 @@ Düğüm 4: 3981 (-19 / -%0,48)
 Düğüm 5: 3994 (-6 / -%0,15)
 En büyük sapma: Düğüm 2 (4023) → +23 kayıt (%0,58)
 Sonuç: Dağılım 6.1'deki ölçüte uygundur.
+
+
+
+### T2 ve T3 — Otomatik Çökme ve Kurtarma Testi Sonucu (`scripts/cokme-testi.sh`)
+> **T2 Geçme koşulu:** 1 düğüm `kill -9` sonrası `GET` ve `ASK 10` sonuçları çökmeden öncekiyle aynı döner.  
+> **T3 Geçme koşulu:** `ADD` yükü sürerken rastgele 1 düğüm `kill -9` ve yeniden başlatma sonrası kayıtlar okunabilir ve küme tutarlı açılır.
+
+```text
+$ ./scripts/cokme-testi.sh
+==> T2 testi basliyor...
+T2 (1 dugum kill -9, 100 GET + 5 ASK):  GECTI
+==> T3 testi basliyor...
+T3 (yuk altinda kill -9 ve yeniden baslatma): GECTI
+
+
+
+### T4 — 5.000 ADD sonrası koordinatör `kill -9`, yeniden başlat
+> **Geçme koşulu:** 5.000 `id`'nin hepsi `GET` ile okunabilir, yeni `ADD`'ler devam eder.
+
+#### Koordinatör Çökme, Yeniden Başlatma ve Doğrulama Çıktısı
+```text
+$ docker kill -s KILL vektor-deposu-koordinator-1
+vektor-deposu-koordinator-1
+
+$ docker compose start koordinator
+[+] start 1/1
+ ✔ Container vektor-deposu-koordinator-1 Started
+
+$ echo "STATS" | nc localhost 7000
+DUGUM 1 172.18.0.4:7100 CANLI 1998
+DUGUM 2 172.18.0.5:7100 CANLI 1985
+DUGUM 3 172.18.0.6:7100 CANLI 2000
+DUGUM 4 172.18.0.7:7100 CANLI 2016
+DUGUM 5 172.18.0.8:7100 CANLI 2001
+TOPLAM 5000
+
+$ echo "GET 1000000" | nc localhost 7000
+TEXT Köyün ebesi 33. gün bağ evinde gümüş bir yüzük hediye etti.
+
+$ echo "GET 1004999" | nc localhost 7000
+TEXT Kalenin muhafızı 332. gün bağ evinde eski bir harita buldu.
+
+$ echo "ADD 9999999 T4 kurtarma sonrasi yeni kayit" | nc localhost 7000
+OK
+
+$ echo "GET 9999999" | nc localhost 7000
+TEXT T4 kurtarma sonrasi yeni kayit
+
+
+
+
+### T5 — Tek düğüm, 1.000.000 vektör (~1,5 GB)
+> **Geçme koşulu:** `ASK 10` sıcak önbellekte **2 saniyenin altında** döner.
+
+#### Test Çıktısı (`cmd/t5`)
+```text
+$ go run ./cmd/t5
+DiskDepo aciliyor...
+DiskDepo acildi (3.562s). Kayit sayisi: 1000000
+Donen sonuc: 10
+ASK 10 (sicak onbellek) suresi: 757.031208ms
+SONUC: T5 GECTI (< 2 sn, 1.000.000 kayit)
