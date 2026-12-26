@@ -476,7 +476,6 @@ Süreler saniye cinsindendir.
 | Disk | WSL2 sanal diskleri |
 
 **Ölçüm notu:** Sonuçlar kullanılan donanım, işletim sistemi, disk ve sayfa önbelleği durumuna bağlı olarak değişebilir. WSL2 ortamındaki sanal disk ölçümleri fiziksel disk performansını doğrudan temsil etmez.
-=======
 ## T1 ve 6.1 Dağılım Analizi (R=2, 5 Düğüm, 10.000 ADD)
 ### Dağılım (`STATS` Çıktısı)
 ```text
@@ -499,4 +498,3 @@ Düğüm 4: 3981 (-19 / -%0,48)
 Düğüm 5: 3994 (-6 / -%0,15)
 En büyük sapma: Düğüm 2 (4023) → +23 kayıt (%0,58)
 Sonuç: Dağılım 6.1'deki ölçüte uygundur.
->>>>>>> c8b6d64 (T1 ve 6.1 dağılım analizi güncellendi)
