@@ -329,9 +329,7 @@ done
 
 **Yorum:** Veri seti küçük olduğu için arama süresi yerine ağ/gRPC gidiş-dönüş ve koordinatör birleştirme maliyeti baskındır. İlk istekteki ısınma hariç tutulduğunda düğüm sayısı 1'den 5'e çıkmasına rağmen ortalama süre yalnızca `~0.85 ms` artmıştır. Bu durum paralel scatter-gather yaklaşımının beklentiyi karşıladığını ve ölçeklenebilir şekilde çalıştığını gösterir.
 
-## T1 ve 6.1 Dağılım Analizi (R=2, 5 Düğüm, 10.000 ADD)
 
-<<<<<<< HEAD
 ## M1 — ASK Performans Ölçümü
 
 **Komut:**
@@ -479,6 +477,7 @@ Süreler saniye cinsindendir.
 
 **Ölçüm notu:** Sonuçlar kullanılan donanım, işletim sistemi, disk ve sayfa önbelleği durumuna bağlı olarak değişebilir. WSL2 ortamındaki sanal disk ölçümleri fiziksel disk performansını doğrudan temsil etmez.
 =======
+## T1 ve 6.1 Dağılım Analizi (R=2, 5 Düğüm, 10.000 ADD)
 ### Dağılım (`STATS` Çıktısı)
 ```text
 DUGUM 1 172.18.0.3:7100 CANLI 4019
