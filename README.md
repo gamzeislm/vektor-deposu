@@ -359,62 +359,87 @@ done
   * **Maksimum / Minimum oranı:** `2288 / 2198 = 1,04` (fark: `90` kayıt, `0,80` puan)
   * **Sonuç:** 5 düğümün tamamı `CANLI` durumdadır. Ortalamadan sapma `±%2,12` seviyesinde ve oldukça dengeli olduğu için dağılım **6.1 denge ölçütüne uygundur**.
 
-## M1 — ASK Performans Ölçümü
+   ### M1 — ASK Performans Ölçümü
 
-**Komut:**
+Komut:
 
-```bash
 docker compose exec koordinator yuk sor -n 100 -k 10
-```
 
-**Sonuçlar:**
+Sonuçlar:
 
-| Ölçüt | Sonuç |
-|---|---:|
-| Başarılı ASK isteği | 100 / 100 |
-| Yanıt veren düğüm | 5 / 5 |
-| İşlem hızı | 1.498,2 ASK/sn |
-| Ortalama gecikme | 0,66 ms |
+Ölçüt	Sonuç
+Başarılı ASK isteği	100 / 100
+Yanıt veren düğüm	5 / 5
+İşlem hızı	1.498,2 ASK/sn
+Ortalama gecikme	0,66 ms
 
 Testte 100 ASK isteği başarıyla tamamlanmış ve beş düğümün tamamından yanıt alınmıştır.
 
-## M2 — 10.000 ADD Performans Ölçümü
+  ### M2 — 10.000 ADD Performans Ölçümü
 
-**Komut:**
+Komut:
 
-```bash
 docker compose exec koordinator yuk ekle -n 10000 -es 8
-```
 
-**Sonuçlar:**
+### Sonuçlar:
 
-| Ölçüt | Sonuç |
-|---|---:|
-| Başarılı ADD | 10.000 / 10.000 |
-| İşlem hızı | 1.422,6 ADD/sn |
-| Ortalama gecikme | 5,62 ms |
+Ölçüt	Sonuç
+Başarılı ADD	10.000 / 10.000
+İşlem hızı	1.422,6 ADD/sn
+Ortalama gecikme	5,62 ms
 
 10.000 ADD isteğinin tamamı başarıyla gerçekleştirilmiştir.
 
-## M3 — Sistem Çağrıları Ölçümü
+M2 — fsync Performans Karşılaştırması
 
-**Komut:**
+ Komut: 
 
-```bash
-bash scripts/strace-dugum.sh 1 yuk ekle -n 1000 -es 1
-```
+go test ./dugum -run '^TestM2Olcum$' -count=1 -v
 
-**Sonuçlar:**
+2.000 kayıt ve yöntem başına üç tekrar sonucunda elde edilen ortalama yazma hızları:
 
-| Ölçüt | Sonuç |
-|---|---:|
-| Başarılı ADD | 1.000 / 1.000 |
-| İşlem hızı | 771,5 ADD/sn |
-| Toplam sistem çağrısı | 9.598 |
+Yöntem	Ortalama yazma hızı
+fsync kullanılarak	173,5 kayıt/sn
+fsync kullanılmadan	68.962,9 kayıt/sn
 
-Strace ile bir düğüm üzerindeki 1.000 ADD işlemi izlenmiş ve sistem çağrıları kaydedilmiştir.
+fsync kullanılmadan yazma yaklaşık 398 kat daha hızlı ölçülmüştür. Ancak fsync, verilerin kalıcı depolamaya aktarılmasını beklediğinden veri güvenliği açısından önemlidir. fsync kullanılmayan sonuç yalnızca performans karşılaştırması amacıyla verilmiştir.
 
-**Ölçüm notu:** Bu ölçümlerin gerçekleştirildiği yapılandırmada `DEPO=bellek` ve `EMBEDDER=sahte-embedder` kullanılmıştır. Bu nedenle M3 sonucu DiskDepo'nun disk yazma performansını temsil etmez. Sayfa önbelleği ve disk ölçümleri bu sonuçlara dahil değildir.
+
+ ### M3 — Sistem Çağrıları Ölçümü
+
+Komut örneği:
+
+bash scripts/strace-dugum.sh 1 yuk ekle -n 1000 -es 1 -ilk 30000000000
+
+Ölçüm, birinci düğüm üzerinde strace kullanılarak üç tekrar hâlinde gerçekleştirilmiştir. Her tekrarda 1.000 ADD isteği ve bir eşzamanlı bağlantı kullanılmıştır.
+
+### Üç tekrarın sonuçları:
+
+Ölçüt	Tekrar 1	Tekrar 2	Tekrar 3	Ortalama
+Başarılı ADD	1.000	1.000	1.000	1.000
+İşlem hızı	72,0	69,2	69,7	70,3 ADD/sn
+Ortalama gecikme	13,88 ms	14,44 ms	14,34 ms	14,22 ms
+Toplam sistem çağrısı	18.679	19.059	18.153	18.630
+Sistem çağrısı süresi	2,786 sn	2,714 sn	2,389 sn	2,630 sn
+
+Sistem çağrılarının süre dağılımı:
+
+Sistem çağrısı	Ortalama süre payı
+futex	%69,9
+nanosleep	%12,4
+epoll_pwait	%8,6
+fsync	%3,0
+
+En fazla süre futex sistem çağrısında harcanmıştır. Bu durum, ölçülen düğümde eşzamanlama ve bekleme işlemlerinin sistem çağrısı süresi açısından önemli bir paya sahip olduğunu göstermektedir.
+
+Üç tekrarda toplam 3.000 ADD isteğinin tamamı başarılı olmuştur. Ortalama işlem hızı 70,3 ADD/sn, ortalama gecikme 14,22 ms olarak ölçülmüştür.
+
+Ölçüm notu: M3 ölçümü yalnızca izlenen birinci düğümün sistem çağrılarını göstermektedir; tüm kümenin toplam sistem çağrısı sayısını temsil etmez.
+
+### Genel Ölçüm Notu
+
+Bu ölçümlerin gerçekleştirildiği yapılandırmada DEPO=bellek ve EMBEDDER=sahte-embedder kullanılmıştır. Bu nedenle M1 ve M2 sonuçları mevcut test yapılandırmasına, M3 sonuçları ise izlenen düğümün sistem çağrılarına aittir. M3 sonucu DiskDepo’nun doğrudan disk yazma performansını temsil etmez.
+
 ## M5 — Bonus Disk Yazma ve mmap Karşılaştırmaları
 
 ### 1. Disk yazma karşılaştırmaları
