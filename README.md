@@ -329,35 +329,6 @@ done
 
 **Yorum:** Veri seti küçük olduğu için arama süresi yerine ağ/gRPC gidiş-dönüş ve koordinatör birleştirme maliyeti baskındır. İlk istekteki ısınma hariç tutulduğunda düğüm sayısı 1'den 5'e çıkmasına rağmen ortalama süre yalnızca `~0.85 ms` artmıştır. Bu durum paralel scatter-gather yaklaşımının beklentiyi karşıladığını ve ölçeklenebilir şekilde çalıştığını gösterir.
 
-### T1 — Dağılım Analizi (`STATS` Çıktısı)
-
-* **Komut:** `echo "STATS" | nc localhost 7000`
-* **Çıktı:**
-  ```text
-  DUGUM 1 172.18.0.4:7100 CANLI 2198
-  DUGUM 2 172.18.0.5:7100 CANLI 2201
-  DUGUM 3 172.18.0.6:7100 CANLI 2238
-  DUGUM 4 172.18.0.7:7100 CANLI 2288
-  DUGUM 5 172.18.0.8:7100 CANLI 2277
-  TOPLAM 5631
-'''
-
-| Düğüm | Durum | Kayıt Sayısı | Pay (%) | Ortalamadan Sapma |
-|---|---|---|---|---|
-| Düğüm 1 | `CANLI` | 2.198 | %19,62 | -%1,89 |
-| Düğüm 2 | `CANLI` | 2.201 | %19,65 | -%1,76 |
-| Düğüm 3 | `CANLI` | 2.238 | %19,98 | -%0,11 |
-| Düğüm 4 | `CANLI` | 2.288 | %20,42 | +%2,12 |
-| Düğüm 5 | `CANLI` | 2.277 | %20,33 | +%1,63 |
-| **Toplam Kopya (R=2)** | — | **11.202** | **%100,00** | *(ort: 2.240,4)* |
-
-* **Ölçüt Hesabı ve Değerlendirme:**
-  * **Toplam kopya:** 2198 + 2201 + 2238 + 2288 + 2277 = 11.202 (replikasyon R=2, benzersiz kayıt: `5.631`)
-  * **Beklenen ortalama (düğüm başına):** 11.202 / 5 = 2.240,4 kayıt (`%20,00`)
-  * **En düşük düğüm (Düğüm 1):** `2.198` kayıt → sapma: `-%1,89`
-  * **En yüksek düğüm (Düğüm 4):** `2.288` kayıt → sapma: `+%2,12`
-  * **Maksimum / Minimum oranı:** `2288 / 2198 = 1,04` (fark: `90` kayıt, `0,80` puan)
-  * **Sonuç:** 5 düğümün tamamı `CANLI` durumdadır. Ortalamadan sapma `±%2,12` seviyesinde ve oldukça dengeli olduğu için dağılım **6.1 denge ölçütüne uygundur**.
 
    ### M1 — ASK Performans Ölçümü
 
@@ -530,3 +501,88 @@ Süreler saniye cinsindendir.
 | Disk | WSL2 sanal diskleri |
 
 **Ölçüm notu:** Sonuçlar kullanılan donanım, işletim sistemi, disk ve sayfa önbelleği durumuna bağlı olarak değişebilir. WSL2 ortamındaki sanal disk ölçümleri fiziksel disk performansını doğrudan temsil etmez.
+## T1 ve 6.1 Dağılım Analizi (R=2, 5 Düğüm, 10.000 ADD)
+### Dağılım (`STATS` Çıktısı)
+```text
+DUGUM 1 172.18.0.3:7100 CANLI 4019
+DUGUM 2 172.18.0.5:7100 CANLI 4023
+DUGUM 3 172.18.0.6:7100 CANLI 3983
+DUGUM 4 172.18.0.7:7100 CANLI 3981
+DUGUM 5 172.18.0.8:7100 CANLI 3994
+TOPLAM 10000
+
+6.1 Ölçütü Hesabı ve Değerlendirme
+Toplam özgün kayıt: 10.000
+Toplam kopya (R=2): 4019 + 4023 + 3983 + 3981 + 3994 = 20.000
+Beklenen ortalama (düğüm başına): 20.000 / 5 = 4.000
+Düğüm bazlı sapmalar:
+Düğüm 1: 4019 (+19 / +%0,48)
+Düğüm 2: 4023 (+23 / +%0,58)
+Düğüm 3: 3983 (-17 / -%0,43)
+Düğüm 4: 3981 (-19 / -%0,48)
+Düğüm 5: 3994 (-6 / -%0,15)
+En büyük sapma: Düğüm 2 (4023) → +23 kayıt (%0,58)
+Sonuç: Dağılım 6.1'deki ölçüte uygundur.
+
+
+
+### T2 ve T3 — Otomatik Çökme ve Kurtarma Testi Sonucu (`scripts/cokme-testi.sh`)
+> **T2 Geçme koşulu:** 1 düğüm `kill -9` sonrası `GET` ve `ASK 10` sonuçları çökmeden öncekiyle aynı döner.  
+> **T3 Geçme koşulu:** `ADD` yükü sürerken rastgele 1 düğüm `kill -9` ve yeniden başlatma sonrası kayıtlar okunabilir ve küme tutarlı açılır.
+
+```text
+$ ./scripts/cokme-testi.sh
+==> T2 testi basliyor...
+T2 (1 dugum kill -9, 100 GET + 5 ASK):  GECTI
+==> T3 testi basliyor...
+T3 (yuk altinda kill -9 ve yeniden baslatma): GECTI
+
+
+
+### T4 — 5.000 ADD sonrası koordinatör `kill -9`, yeniden başlat
+> **Geçme koşulu:** 5.000 `id`'nin hepsi `GET` ile okunabilir, yeni `ADD`'ler devam eder.
+
+#### Koordinatör Çökme, Yeniden Başlatma ve Doğrulama Çıktısı
+```text
+$ docker kill -s KILL vektor-deposu-koordinator-1
+vektor-deposu-koordinator-1
+
+$ docker compose start koordinator
+[+] start 1/1
+ ✔ Container vektor-deposu-koordinator-1 Started
+
+$ echo "STATS" | nc localhost 7000
+DUGUM 1 172.18.0.4:7100 CANLI 1998
+DUGUM 2 172.18.0.5:7100 CANLI 1985
+DUGUM 3 172.18.0.6:7100 CANLI 2000
+DUGUM 4 172.18.0.7:7100 CANLI 2016
+DUGUM 5 172.18.0.8:7100 CANLI 2001
+TOPLAM 5000
+
+$ echo "GET 1000000" | nc localhost 7000
+TEXT Köyün ebesi 33. gün bağ evinde gümüş bir yüzük hediye etti.
+
+$ echo "GET 1004999" | nc localhost 7000
+TEXT Kalenin muhafızı 332. gün bağ evinde eski bir harita buldu.
+
+$ echo "ADD 9999999 T4 kurtarma sonrasi yeni kayit" | nc localhost 7000
+OK
+
+$ echo "GET 9999999" | nc localhost 7000
+TEXT T4 kurtarma sonrasi yeni kayit
+
+
+
+
+### T5 — Tek düğüm, 1.000.000 vektör (~1,5 GB)
+> **Geçme koşulu:** `ASK 10` sıcak önbellekte **2 saniyenin altında** döner.
+
+#### Test Çıktısı (`cmd/t5`)
+```text
+$ go run ./cmd/t5
+DiskDepo aciliyor...
+DiskDepo acildi (3.562s). Kayit sayisi: 1000000
+Donen sonuc: 10
+ASK 10 (sicak onbellek) suresi: 757.031208ms
+SONUC: T5 GECTI (< 2 sn, 1.000.000 kayit)
+
