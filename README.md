@@ -303,7 +303,107 @@ yeni eşleme kullanıma alınır.
 (`Lock`) kullanır. Böylece eşleme yenilenirken arama işleminin eski
 eşlemeye erişmesi engellenir.
 
-## Bonus Ölçüm M4: Düğüm Sayısına Göre ASK 10 Süresi
+
+### M1 — ASK Performans Ölçümü
+
+**Komut:**
+
+```bash
+docker compose exec koordinator yuk sor -n 100 -k 10
+```
+
+**Sonuçlar:**
+
+| Ölçüt | Sonuç |
+|---|---:|
+| Başarılı ASK isteği | 100 / 100 |
+| Yanıt veren düğüm | 5 / 5 |
+| İşlem hızı | 1.498,2 ASK/sn |
+| Ortalama gecikme | 0,66 ms |
+
+Testte 100 ASK isteği başarıyla tamamlanmış ve beş düğümün tamamından yanıt alınmıştır.
+
+---
+
+### M2 — 10.000 ADD Performans Ölçümü
+
+**Komut:**
+
+```bash
+docker compose exec koordinator yuk ekle -n 10000 -es 8
+```
+
+**Sonuçlar:**
+
+| Ölçüt | Sonuç |
+|---|---:|
+| Başarılı ADD | 10.000 / 10.000 |
+| İşlem hızı | 1.422,6 ADD/sn |
+| Ortalama gecikme | 5,62 ms |
+
+10.000 ADD isteğinin tamamı başarıyla gerçekleştirilmiştir.
+
+### M2 — fsync Performans Karşılaştırması
+
+**Komut:**
+
+```bash
+go test ./dugum -run '^TestM2Olcum$' -count=1 -v
+```
+
+2.000 kayıt ve yöntem başına üç tekrar sonucunda elde edilen ortalama yazma hızları:
+
+| Yöntem | Ortalama yazma hızı |
+|---|---:|
+| fsync kullanılarak | 173,5 kayıt/sn |
+| fsync kullanılmadan | 68.962,9 kayıt/sn |
+
+fsync kullanılmadan yazma yaklaşık 398 kat daha hızlı ölçülmüştür. Ancak fsync, verilerin kalıcı depolamaya aktarılmasını beklediğinden veri güvenliği açısından önemlidir. fsync kullanılmayan sonuç yalnızca performans karşılaştırması amacıyla verilmiştir.
+
+---
+
+### M3 — Sistem Çağrıları Ölçümü
+
+**Komut örneği:**
+
+```bash
+bash scripts/strace-dugum.sh 1 yuk ekle -n 1000 -es 1 -ilk 30000000000
+```
+
+Ölçüm, birinci düğüm üzerinde strace kullanılarak üç tekrar hâlinde gerçekleştirilmiştir. Her tekrarda 1.000 ADD isteği ve bir eşzamanlı bağlantı kullanılmıştır.
+
+**Üç tekrarın sonuçları:**
+
+| Ölçüt | Tekrar 1 | Tekrar 2 | Tekrar 3 | Ortalama |
+|---|---:|---:|---:|---:|
+| Başarılı ADD | 1.000 | 1.000 | 1.000 | 1.000 |
+| İşlem hızı | 72,0 | 69,2 | 69,7 | 70,3 ADD/sn |
+| Ortalama gecikme | 13,88 ms | 14,44 ms | 14,34 ms | 14,22 ms |
+| Toplam sistem çağrısı | 18.679 | 19.059 | 18.153 | 18.630 |
+| Sistem çağrısı süresi | 2,786 sn | 2,714 sn | 2,389 sn | 2,630 sn |
+
+**Sistem çağrılarının süre dağılımı:**
+
+| Sistem çağrısı | Ortalama süre payı |
+|---|---:|
+| futex | %69,9 |
+| nanosleep | %12,4 |
+| epoll_pwait | %8,6 |
+| fsync | %3,0 |
+
+En fazla süre futex sistem çağrısında harcanmıştır. Bu durum, ölçülen düğümde eşzamanlama ve bekleme işlemlerinin sistem çağrısı süresi açısından önemli bir paya sahip olduğunu göstermektedir.
+
+Üç tekrarda toplam 3.000 ADD isteğinin tamamı başarılı olmuştur. Ortalama işlem hızı 70,3 ADD/sn, ortalama gecikme 14,22 ms olarak ölçülmüştür.
+
+**Ölçüm notu:** M3 ölçümü yalnızca izlenen birinci düğümün sistem çağrılarını göstermektedir; tüm kümenin toplam sistem çağrısı sayısını temsil etmez.
+
+---
+
+### Genel Ölçüm Notu
+
+Bu ölçümlerin gerçekleştirildiği yapılandırmada `DEPO=bellek` ve `EMBEDDER=sahte-embedder` kullanılmıştır. Bu nedenle M1 ve M2 sonuçları mevcut test yapılandırmasına, M3 sonuçları ise izlenen düğümün sistem çağrılarına aittir. M3 sonucu DiskDepo'nun doğrudan disk yazma performansını temsil etmez.
+
+## M4: Düğüm Sayısına Göre ASK 10 Süresi  (Bonus Ölçüm)
 
 - **Makine bilgisi:** macOS, Docker Desktop, işlemci: Apple M3, SSD disk.
 - **Kullanılan komut:** Küme `DEPO=disk EMBEDDER=sahte-embedder` ile başlatılıp düğüm sayısı `docker stop/start` ile 5, 3 ve 1 canlı düğüme ayarlanarak `ASK 10 test sorusu` sorgusu TCP üzerinden (port 7000) 3'er kez ölçülmüştür (toplam 330 benzersiz kayıt):
@@ -329,87 +429,6 @@ done
 
 **Yorum:** Veri seti küçük olduğu için arama süresi yerine ağ/gRPC gidiş-dönüş ve koordinatör birleştirme maliyeti baskındır. İlk istekteki ısınma hariç tutulduğunda düğüm sayısı 1'den 5'e çıkmasına rağmen ortalama süre yalnızca `~0.85 ms` artmıştır. Bu durum paralel scatter-gather yaklaşımının beklentiyi karşıladığını ve ölçeklenebilir şekilde çalıştığını gösterir.
 
-
-   ### M1 — ASK Performans Ölçümü
-
-Komut:
-
-docker compose exec koordinator yuk sor -n 100 -k 10
-
-Sonuçlar:
-
-Ölçüt	Sonuç
-Başarılı ASK isteği	100 / 100
-Yanıt veren düğüm	5 / 5
-İşlem hızı	1.498,2 ASK/sn
-Ortalama gecikme	0,66 ms
-
-Testte 100 ASK isteği başarıyla tamamlanmış ve beş düğümün tamamından yanıt alınmıştır.
-
-  ### M2 — 10.000 ADD Performans Ölçümü
-
-Komut:
-
-docker compose exec koordinator yuk ekle -n 10000 -es 8
-
-### Sonuçlar:
-
-Ölçüt	Sonuç
-Başarılı ADD	10.000 / 10.000
-İşlem hızı	1.422,6 ADD/sn
-Ortalama gecikme	5,62 ms
-
-10.000 ADD isteğinin tamamı başarıyla gerçekleştirilmiştir.
-
-M2 — fsync Performans Karşılaştırması
-
- Komut: 
-
-go test ./dugum -run '^TestM2Olcum$' -count=1 -v
-
-2.000 kayıt ve yöntem başına üç tekrar sonucunda elde edilen ortalama yazma hızları:
-
-Yöntem	Ortalama yazma hızı
-fsync kullanılarak	173,5 kayıt/sn
-fsync kullanılmadan	68.962,9 kayıt/sn
-
-fsync kullanılmadan yazma yaklaşık 398 kat daha hızlı ölçülmüştür. Ancak fsync, verilerin kalıcı depolamaya aktarılmasını beklediğinden veri güvenliği açısından önemlidir. fsync kullanılmayan sonuç yalnızca performans karşılaştırması amacıyla verilmiştir.
-
-
- ### M3 — Sistem Çağrıları Ölçümü
-
-Komut örneği:
-
-bash scripts/strace-dugum.sh 1 yuk ekle -n 1000 -es 1 -ilk 30000000000
-
-Ölçüm, birinci düğüm üzerinde strace kullanılarak üç tekrar hâlinde gerçekleştirilmiştir. Her tekrarda 1.000 ADD isteği ve bir eşzamanlı bağlantı kullanılmıştır.
-
-### Üç tekrarın sonuçları:
-
-Ölçüt	Tekrar 1	Tekrar 2	Tekrar 3	Ortalama
-Başarılı ADD	1.000	1.000	1.000	1.000
-İşlem hızı	72,0	69,2	69,7	70,3 ADD/sn
-Ortalama gecikme	13,88 ms	14,44 ms	14,34 ms	14,22 ms
-Toplam sistem çağrısı	18.679	19.059	18.153	18.630
-Sistem çağrısı süresi	2,786 sn	2,714 sn	2,389 sn	2,630 sn
-
-Sistem çağrılarının süre dağılımı:
-
-Sistem çağrısı	Ortalama süre payı
-futex	%69,9
-nanosleep	%12,4
-epoll_pwait	%8,6
-fsync	%3,0
-
-En fazla süre futex sistem çağrısında harcanmıştır. Bu durum, ölçülen düğümde eşzamanlama ve bekleme işlemlerinin sistem çağrısı süresi açısından önemli bir paya sahip olduğunu göstermektedir.
-
-Üç tekrarda toplam 3.000 ADD isteğinin tamamı başarılı olmuştur. Ortalama işlem hızı 70,3 ADD/sn, ortalama gecikme 14,22 ms olarak ölçülmüştür.
-
-Ölçüm notu: M3 ölçümü yalnızca izlenen birinci düğümün sistem çağrılarını göstermektedir; tüm kümenin toplam sistem çağrısı sayısını temsil etmez.
-
-### Genel Ölçüm Notu
-
-Bu ölçümlerin gerçekleştirildiği yapılandırmada DEPO=bellek ve EMBEDDER=sahte-embedder kullanılmıştır. Bu nedenle M1 ve M2 sonuçları mevcut test yapılandırmasına, M3 sonuçları ise izlenen düğümün sistem çağrılarına aittir. M3 sonucu DiskDepo’nun doğrudan disk yazma performansını temsil etmez.
 
 ## M5 — Bonus Disk Yazma ve mmap Karşılaştırmaları
 
@@ -501,6 +520,8 @@ Süreler saniye cinsindendir.
 | Disk | WSL2 sanal diskleri |
 
 **Ölçüm notu:** Sonuçlar kullanılan donanım, işletim sistemi, disk ve sayfa önbelleği durumuna bağlı olarak değişebilir. WSL2 ortamındaki sanal disk ölçümleri fiziksel disk performansını doğrudan temsil etmez.
+
+
 ## T1 ve 6.1 Dağılım Analizi (R=2, 5 Düğüm, 10.000 ADD)
 ### Dağılım (`STATS` Çıktısı)
 ```text
@@ -525,10 +546,12 @@ En büyük sapma: Düğüm 2 (4023) → +23 kayıt (%0,58)
 Sonuç: Dağılım 6.1'deki ölçüte uygundur.
 
 
-
 ### T2 ve T3 — Otomatik Çökme ve Kurtarma Testi Sonucu (`scripts/cokme-testi.sh`)
+
 > **T2 Geçme koşulu:** 1 düğüm `kill -9` sonrası `GET` ve `ASK 10` sonuçları çökmeden öncekiyle aynı döner.  
 > **T3 Geçme koşulu:** `ADD` yükü sürerken rastgele 1 düğüm `kill -9` ve yeniden başlatma sonrası kayıtlar okunabilir ve küme tutarlı açılır.
+
+**Test çıktısı:**
 
 ```text
 $ ./scripts/cokme-testi.sh
@@ -536,13 +559,16 @@ $ ./scripts/cokme-testi.sh
 T2 (1 dugum kill -9, 100 GET + 5 ASK):  GECTI
 ==> T3 testi basliyor...
 T3 (yuk altinda kill -9 ve yeniden baslatma): GECTI
+```
 
+---
 
+### T4 — 5.000 ADD Sonrası Koordinatör `kill -9`, Yeniden Başlatma
 
-### T4 — 5.000 ADD sonrası koordinatör `kill -9`, yeniden başlat
 > **Geçme koşulu:** 5.000 `id`'nin hepsi `GET` ile okunabilir, yeni `ADD`'ler devam eder.
 
 #### Koordinatör Çökme, Yeniden Başlatma ve Doğrulama Çıktısı
+
 ```text
 $ docker kill -s KILL vektor-deposu-koordinator-1
 vektor-deposu-koordinator-1
@@ -570,14 +596,16 @@ OK
 
 $ echo "GET 9999999" | nc localhost 7000
 TEXT T4 kurtarma sonrasi yeni kayit
+```
 
+---
 
+### T5 — Tek Düğüm, 1.000.000 Vektör (~1,5 GB)
 
-
-### T5 — Tek düğüm, 1.000.000 vektör (~1,5 GB)
 > **Geçme koşulu:** `ASK 10` sıcak önbellekte **2 saniyenin altında** döner.
 
 #### Test Çıktısı (`cmd/t5`)
+
 ```text
 $ go run ./cmd/t5
 DiskDepo aciliyor...
@@ -585,4 +613,4 @@ DiskDepo acildi (3.562s). Kayit sayisi: 1000000
 Donen sonuc: 10
 ASK 10 (sicak onbellek) suresi: 757.031208ms
 SONUC: T5 GECTI (< 2 sn, 1.000.000 kayit)
-
+```
