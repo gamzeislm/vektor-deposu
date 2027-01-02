@@ -660,3 +660,27 @@ ASK 10 (sicak onbellek) suresi: 757.031208ms
 
 SONUC: T5 GECTI (< 2 sn, 1.000.000 kayit)
 ```
+## İş bölümü
+
+**Gamze İslam**
+- Shard yerleşim sisteminin etkinleştirilmesi ve çalışır hâle getirilmesi (`YERLESIM=shard`).
+- Shard yerleşimi, kopyalama ve katalog kapatma işlemlerindeki düzenlemeler.
+- M1, M2 ve M3 ölçümlerinin gerçekleştirilmesi.
+- M1, M2 ve M3 ölçüm sonuçlarının README'ye eklenmesi.
+- T2/T3 çökme testi betiğinin eklenmesi ve macOS uyumluluğunun sağlanması.
+- T1–T5 test sonuçlarının README'ye aktarılması ve belgelenmesi.
+- README düzenlemeleri, içeriklerin birleştirilmesi ve son güncellemelerin yapılması.
+
+**İlayda Aran**
+- DiskDepo'nun mmap tabanlı geliştirmelerinin tamamlanması.
+- DiskDepo testlerinin gerçekleştirilmesi.
+- M5 bonus ölçümlerinin yapılması ve sonuçlarının belgelenmesi.
+- Ölçüm ve test sonuçlarının README'ye aktarılmasına katkı.
+- README birleştirme ve güncelleme çalışmalarına katkı.
+
+**Fatma Hallı**
+- DiskDepo'nun ilk geliştirmesinin yapılması.
+- T1 STATS dağılım analizinin ve hesaplamalarının gerçekleştirilmesi.
+- M4 bonus ölçümlerinin yapılması; işlemci bilgisi, komut ve sonuçların belgelenmesi.
+- T1–T5 testlerinin gerçekleştirilmesi ve sonuçlarının elde edilmesi.
+- Test sonuçlarının ve teknik bulguların paylaşılması.
