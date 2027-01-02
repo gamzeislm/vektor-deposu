@@ -1,31 +1,22 @@
+
+
 # Dağıtık Vektör Deposu — Şablon
 
-Sistem Programlama 2026–2027 dönem ödevinin şablon reposudur. Ödevin bütün
-ayrıntıları (mimari, görevler, testler, puanlama, takvim) ödev metninde
-anlatılmaktadır. Bu dosyada yalnızca şablonun nasıl çalıştırıldığı yer almaktadır.
+Sistem Programlama 2026–2027 dönem ödevinin şablon reposudur. Ödevin bütün ayrıntıları (mimari, görevler, testler, puanlama, takvim) ödev metninde anlatılmaktadır. Bu dosyada yalnızca şablonun nasıl çalıştırıldığı yer almaktadır.
 
 ### 📄 [Ödev metni için tıklayınız](odev/ODEV-METNI.md)
 
 - [Ödevin akışı: bir cümle sisteme nasıl girer, bir soru nasıl cevaplanır?](odev/ODEV-AKISI.md)
 - [Uygulama: ödevdeki sistem çağrılarının C ve Go örnekleri](uygulama/README.md)
 
-Şablon ilk günden uçtan uca çalışmaktadır: küme kurulmakta, masallar yüklenmekte,
-sorular anlamca aranmakta ve dil modeli cevap üretmektedir. Ancak kayıtlar yalnızca
-bellekte ve tek kopya tutulmaktadır; bir düğüm `kill -9` ile öldürüldüğünde kayıtlar
-kaybolmaktadır. Bu eksikleri gidermek sizin görevinizdir.
+Şablon ilk günden uçtan uca çalışmaktadır: küme kurulmakta, masallar yüklenmekte, sorular anlamca aranmakta ve dil modeli cevap üretmektedir. Ancak kayıtlar yalnızca bellekte ve tek kopya tutulmaktadır; bir düğüm `kill -9` ile öldürüldüğünde kayıtlar kaybolmaktadır. Bu eksikleri gidermek sizin görevinizdir.
 
 ## Repo nasıl kullanılmalıdır?
 
-- Bu repo, grubun **yalnızca bir üyesi** tarafından fork'lanmalıdır (sağ üstteki
-  **Fork** düğmesi). Diğer üyeler bu fork'a collaborator olarak eklenmeli
-  (Settings → Collaborators) ve bütün grup aynı fork üzerinde çalışmalıdır.
-- Biten ödev, fork'un `main` dalına **push** edilmeli ya da dallardan pull request
-  açılarak fork'un içinde **merge** edilmelidir. Şablon repoya
-  (`Omu-Ceng-Research/vektor-deposu`) pull request açılmamalıdır.
-- Teslim, fork'un `main` dalına konan `v1.0` etiketiyle, en geç **3 Ocak 2027 Pazar 23.59**
-  yapılmaktadır (ayrıntılar: [ödev metni, 11.1](odev/ODEV-METNI.md#111-teslim)).
-- 3 ve 4 kişilik gruplar için önerilen iş bölümü ve haftalık plan
-  [ödev metninin 10. bölümünde](odev/ODEV-METNI.md#10-çalışma-takvimi-ve-iş-bölümü) verilmektedir.
+- Bu repo, grubun **yalnızca bir üyesi** tarafından fork'lanmalıdır (sağ üstteki **Fork** düğmesi). Diğer üyeler bu fork'a collaborator olarak eklenmeli (Settings → Collaborators) ve bütün grup aynı fork üzerinde çalışmalıdır.
+- Biten ödev, fork'un `main` dalına **push** edilmeli ya da dallardan pull request açılarak fork'un içinde **merge** edilmelidir. Şablon repoya (`Omu-Ceng-Research/vektor-deposu`) pull request açılmamalıdır.
+- Teslim, fork'un `main` dalına konan `v1.0` etiketiyle, en geç **3 Ocak 2027 Pazar 23.59** yapılmaktadır (ayrıntılar: [ödev metni, 11.1](odev/ODEV-METNI.md#111-teslim)).
+- 3 ve 4 kişilik gruplar için önerilen iş bölümü ve haftalık plan [ödev metninin 10. bölümünde](odev/ODEV-METNI.md#10-çalışma-takvimi-ve-iş-bölümü) verilmektedir.
 
 ```bash
 git clone https://github.com/<fork-sahibi>/vektor-deposu
@@ -55,8 +46,7 @@ git tag v1.0 && git push origin v1.0      # teslim
 ## 1. Gereksinimler
 
 - Docker Desktop (Windows, macOS) ya da Docker Engine (Linux)
-- `go-baslangic` reposundaki ortam. İmajlar ilk çalıştırmada kendiliğinden
-  indirilmektedir (toplam ~2,5 GB, bir kez).
+- `go-baslangic` reposundaki ortam. İmajlar ilk çalıştırmada kendiliğinden indirilmektedir (toplam yaklaşık 2,5 GB, bir kez).
 - Docker Desktop'ta en az 4 GB bellek ayrılmış olmalıdır (Settings → Resources).
 
 ## 2. Tek komutla çalıştırma
@@ -67,9 +57,7 @@ Repo klasöründe:
 docker compose up --build
 ```
 
-1 koordinatör (gerçek embedding modeliyle), 5 depolama düğümü ve dil modeli
-başlamaktadır. Düğümler kendiliğinden kümeye katılmakta ve birbirlerine selam
-göndermektedir. Durdurmak için Ctrl+C'ye basınız.
+1 koordinatör (gerçek embedding modeliyle), 5 depolama düğümü ve dil modeli başlamaktadır. Düğümler kendiliğinden kümeye katılmakta ve birbirlerine selam göndermektedir. Durdurmak için Ctrl+C'ye basınız.
 
 Arka planda çalıştırmak ve günlükleri izlemek için:
 
@@ -85,13 +73,16 @@ Grubunuza verilen `grup-NN.txt` dosyasını `veri/` klasörüne kopyalayınız. 
 
 ```bash
 docker compose exec koordinator bash /kod/scripts/yukle.sh /kod/veri/grup-NN.txt
+
 docker compose exec koordinator bash /kod/scripts/sor.sh "ASK 3 Kahramanın atının adı neydi?"
+
 docker compose exec koordinator bash /kod/scripts/sor.sh "ANSWER 5 Kahramanın atının adı neydi?"
+
 docker compose exec koordinator bash /kod/scripts/sor.sh STATS
 ```
 
-Masalınız gelene kadar `veri/ornek-masal.txt` dosyası kullanılabilir; örnek
-sorular ve beklenen cevaplar `veri/ornek-sorular.txt` dosyasındadır.
+Masalınız gelene kadar `veri/ornek-masal.txt` dosyası kullanılabilir; örnek sorular ve beklenen cevaplar `veri/ornek-sorular.txt` dosyasındadır.
+
 Bütün soruları tek seferde sormak ve beklenen cevabın bulunup bulunmadığını görmek için:
 
 ```bash
@@ -99,9 +90,7 @@ docker compose exec koordinator yuk soru-testi /kod/veri/ornek-sorular.txt      
 docker compose exec koordinator yuk soru-testi -answer /kod/veri/ornek-sorular.txt  # ANSWER da (yavaş)
 ```
 
-Hazır `BellekDepo` ile 25 sorunun 21'inde doğru cümle ilk 5 sonuç içinde gelmektedir. Kendi
-kodunuzla da aynı sonuç alınmalıdır. Kendi masalınız için aynı biçimde (`soru<TAB>beklenen`)
-bir soru dosyası yazabilirsiniz.
+Hazır `BellekDepo` ile 25 sorunun 21'inde doğru cümle ilk 5 sonuç içinde gelmektedir. Kendi kodunuzla da aynı sonuç alınmalıdır. Kendi masalınız için aynı biçimde (`soru<TAB>beklenen`) bir soru dosyası yazabilirsiniz.
 
 Komutları elle yazmak için koordinatöre bağlanınız:
 
@@ -132,9 +121,7 @@ docker compose exec koordinator vektorle -sor "Değerli eşyayı kim çaldı?" /
 
 ### 4.1 Ölçüm araçları
 
-Ölçümler (ödev metni, bölüm 8) için şu araçlar hazır verilmektedir. Yük ölçümlerinde
-`.env` dosyasında `EMBEDDER=sahte-embedder` kullanınız; gerçek model cümle başına 30–100 ms
-harcadığı için sizin kodunuzun süresini gölgelemektedir.
+Ölçümler (ödev metni, bölüm 8) için şu araçlar hazır verilmektedir. Yük ölçümlerinde `.env` dosyasında `EMBEDDER=sahte-embedder` kullanınız; gerçek model cümle başına 30–100 ms harcadığı için sizin kodunuzun süresini gölgelemektedir.
 
 | Amaç | Komut | Ölçüm |
 |---|---|---|
@@ -171,15 +158,13 @@ Ayar değiştirildikten sonra `docker compose up --build -d` komutunu tekrar ça
 
 ## 6. Geliştirme döngüsü
 
-Kodu değiştirdikten sonra yalnızca şu komut yeterlidir; değişen imajlar yeniden
-derlenmekte ve değişen konteynerler yeniden başlatılmaktadır:
+Kodu değiştirdikten sonra yalnızca şu komut yeterlidir; değişen imajlar yeniden derlenmekte ve değişen konteynerler yeniden başlatılmaktadır:
 
 ```bash
 docker compose up --build -d
 ```
 
-Docker Compose olmadan, process'ler hâlinde (strace ve `kill -9` denemeleri için
-en kolay yol) `go-baslangic` ortamının içinde:
+Docker Compose olmadan, process'ler hâlinde (strace ve `kill -9` denemeleri için en kolay yol) `go-baslangic` ortamının içinde:
 
 ```bash
 bash scripts/yerel-kume.sh 3 disk        # 1 koordinatör + 3 düğüm, sahte-embedder ile
@@ -190,30 +175,21 @@ bash scripts/yerel-kume.sh durdur
 
 ## 7. Grupta çok makineli çalıştırma
 
-Gruplar 3–4 kişiden oluşmaktadır; sistem en az iki makinede çalıştırılmaktadır.
-Makineler iki türe ayrılmaktadır:
+Gruplar 3–4 kişiden oluşmaktadır; sistem en az iki makinede çalıştırılmaktadır. Makineler iki türe ayrılmaktadır:
 
 | Makine | Sayı | Çalışan | Script |
 |---|---|---|---|
 | Dil modeli makinesi | 1 | llama.cpp sunucusu (port 8081) | `scripts/dil-modeli.sh` |
 | Küme makineleri | en az 1 | koordinatör (yalnızca birinde, port 7000/7001) ve düğümler (port 7101–7109) | `scripts/kume-makinesi.sh` |
 
-**Her grup dil modelini kendi bilgisayarlarından birinde çalıştırmaktadır;** bölüm
-tarafından ortak bir dil modeli sunucusu verilmemektedir. Ekran kartı
-gerekmemektedir: Qwen3.5-4B (`orta`) yalnızca işlemciyle de çalışmaktadır (dizüstü
-bir işlemcide bir cevap yaklaşık 10–30 saniye). **Dil modeli makinesi olarak belleği
-en fazla olan (en az 8 GB) bilgisayarı seçiniz.** Grupta NVIDIA ekran kartlı bir
-bilgisayar varsa o seçilip 9B modeli (`buyuk --gpu`) kullanılabilmektedir. Grup
-sayısına göre dağılım şöyledir:
+**Her grup dil modelini kendi bilgisayarlarından birinde çalıştırmaktadır;** bölüm tarafından ortak bir dil modeli sunucusu verilmemektedir. Ekran kartı gerekmemektedir: Qwen3.5-4B (`orta`) yalnızca işlemciyle de çalışmaktadır (dizüstü bir işlemcide bir cevap yaklaşık 10–30 saniye). **Dil modeli makinesi olarak belleği en fazla olan (en az 8 GB) bilgisayarı seçiniz.** Grupta NVIDIA ekran kartlı bir bilgisayar varsa o seçilip 9B modeli (`buyuk --gpu`) kullanılabilmektedir. Grup sayısına göre dağılım şöyledir:
 
 | Grup | Dil modeli makinesi | Küme makineleri |
 |---|---|---|
 | 3 kişi | A | B: koordinatör ve düğümler; C: düğümler |
 | 4 kişi | A | B: koordinatör ve düğümler; C ve D: düğümler |
 
-Dil modeli makinesi de isterse düğüm çalıştırabilmektedir (düğümler az bellek
-kullanmaktadır). Bütün makineler aynı ağda olmalı ve güvenlik duvarı ilgili
-portlara izin vermelidir.
+Dil modeli makinesi de isterse düğüm çalıştırabilmektedir (düğümler az bellek kullanmaktadır). Bütün makineler aynı ağda olmalı ve güvenlik duvarı ilgili portlara izin vermelidir.
 
 ### 7.1 Dil modeli makinesi
 
@@ -223,9 +199,7 @@ bash scripts/dil-modeli.sh orta          # Qwen3.5-4B, ~3 GB bir kez indirilir, 
 bash scripts/dil-modeli.sh buyuk --gpu   # Qwen3.5-9B, ~5,7 GB, NVIDIA ekran kartıyla
 ```
 
-Script modeli indirmekte (SHA-256 ile doğrulamaktadır), sunucuyu başlatmakta,
-bir deneme sorusu göndermekte ve koordinatör makinesinde çalıştırılacak komutu
-basmaktadır. Sunucu arka planda çalışmaya devam etmektedir:
+Script modeli indirmekte (SHA-256 ile doğrulamaktadır), sunucuyu başlatmakta, bir deneme sorusu göndermekte ve koordinatör makinesinde çalıştırılacak komutu basmaktadır. Sunucu arka planda çalışmaya devam etmektedir:
 
 ```bash
 bash scripts/dil-modeli.sh dene          # bir soru gönderip süresini ölçer
@@ -241,18 +215,14 @@ Koordinatör makinesinde (dil modeli 10.0.0.7'de çalışıyorsa):
 bash scripts/kume-makinesi.sh koordinator 10.0.0.7
 ```
 
-Her düğüm **ayrı bir terminalde** başlatılmaktadır; koordinatör makinesi de
-düğüm çalıştırabilmektedir. Koordinatörün IP'si 10.0.0.5 ise:
+Her düğüm **ayrı bir terminalde** başlatılmaktadır; koordinatör makinesi de düğüm çalıştırabilmektedir. Koordinatörün IP'si 10.0.0.5 ise:
 
 ```bash
 bash scripts/kume-makinesi.sh dugum 10.0.0.5 1     # 1. terminal
 bash scripts/kume-makinesi.sh dugum 10.0.0.5 2     # 2. terminal
 ```
 
-Düğümün adı makinenin IP'sinin son sayısından ve düğüm numarasından
-oluşmaktadır: 10.0.0.12 makinesindeki 2. düğüm `dugum-122` adını almakta ve
-7102 portunu dinlemektedir. Aynı komut tekrar çalıştırıldığında düğüm aynı
-kimlikle ve aynı veri klasörüyle kümeye geri dönmektedir.
+Düğümün adı makinenin IP'sinin son sayısından ve düğüm numarasından oluşmaktadır: 10.0.0.12 makinesindeki 2. düğüm `dugum-122` adını almakta ve 7102 portunu dinlemektedir. Aynı komut tekrar çalıştırıldığında düğüm aynı kimlikle ve aynı veri klasörüyle kümeye geri dönmektedir.
 
 | Amaç | Komut |
 |---|---|
@@ -261,17 +231,13 @@ kimlikle ve aynı veri klasörüyle kümeye geri dönmektedir.
 | Düğümün sistem çağrılarını izlemek | `docker exec dugum-122 sh -c 'strace -f -p $(pidof dugum)'` |
 | Bu makinedeki kümeyi durdurmak | `bash scripts/kume-makinesi.sh durdur` |
 
-Depo türü `.env` dosyasındaki `DEPO` değişkeninden alınmaktadır. IP
-kendiliğinden bulunamazsa (Windows/WSL'de) `ipconfig` ile bakılan adres
-verilmelidir:
+Depo türü `.env` dosyasındaki `DEPO` değişkeninden alınmaktadır. IP kendiliğinden bulunamazsa (Windows/WSL'de) `ipconfig` ile bakılan adres verilmelidir:
 
 ```bash
 IP=10.0.0.12 bash scripts/kume-makinesi.sh dugum 10.0.0.5 1
 ```
 
-Tek başına geliştirme yaparken (dil modeli makinesine erişim yokken) koordinatör
-`yok` ile başlatılabilmektedir; o durumda ANSWER dışındaki bütün komutlar
-çalışmaktadır:
+Tek başına geliştirme yaparken (dil modeli makinesine erişim yokken) koordinatör `yok` ile başlatılabilmektedir; o durumda ANSWER dışındaki bütün komutlar çalışmaktadır:
 
 ```bash
 bash scripts/kume-makinesi.sh koordinator yok
@@ -279,8 +245,7 @@ bash scripts/kume-makinesi.sh koordinator yok
 
 ## 8. gRPC kodunun yeniden üretilmesi
 
-`proto/kume.proto` değiştirilirse `kumepb/` yeniden üretilmelidir. `protoc`,
-`protoc-gen-go` ve `protoc-gen-go-grpc` kurulu bir ortamda:
+`proto/kume.proto` değiştirilirse `kumepb/` yeniden üretilmelidir. `protoc`, `protoc-gen-go` ve `protoc-gen-go-grpc` kurulu bir ortamda:
 
 ```bash
 protoc --go_out=. --go_opt=module=vektordeposu --go-grpc_out=. --go-grpc_opt=module=vektordeposu proto/kume.proto
@@ -290,21 +255,15 @@ Değişikliğin gerekçesi README'nize yazılmalıdır.
 
 ## DiskDepo: mmap eşlemesinin genişletilmesi
 
-`DiskDepo`, vektörleri `vektor.dat` dosyasında sabit boyutlu kayıtlar
-olarak saklar. Arama işlemi bu dosyanın `mmap` ile belleğe eşlenmiş
-alanı üzerinden yapılır.
+`DiskDepo`, vektörleri `vektor.dat` dosyasında sabit boyutlu kayıtlar olarak saklar. Arama işlemi bu dosyanın `mmap` ile belleğe eşlenmiş alanı üzerinden yapılır.
 
-Yeni bir vektör kaydedildiğinde önce dosyaya yazılır ve `fsync` ile
-diske aktarılır. Ardından dosyanın güncel boyutuna göre yeni bir
-`mmap` eşlemesi oluşturulur. Eski eşleme `Munmap` ile kaldırılır ve
-yeni eşleme kullanıma alınır.
+Yeni bir vektör kaydedildiğinde önce dosyaya yazılır ve `fsync` ile diske aktarılır. Ardından dosyanın güncel boyutuna göre yeni bir `mmap` eşlemesi oluşturulur. Eski eşleme `Munmap` ile kaldırılır ve yeni eşleme kullanıma alınır.
 
-`Ara` işlemi okuma kilidi (`RLock`), `Kaydet` işlemi ise yazma kilidi
-(`Lock`) kullanır. Böylece eşleme yenilenirken arama işleminin eski
-eşlemeye erişmesi engellenir.
+`Ara` işlemi okuma kilidi (`RLock`), `Kaydet` işlemi ise yazma kilidi (`Lock`) kullanır. Böylece eşleme yenilenirken arama işleminin eski eşlemeye erişmesi engellenir.
 
+## M1 — ASK Performansı
 
-### M1 — ASK Performans Ölçümü
+### ASK performans ölçümü
 
 **Komut:**
 
@@ -316,16 +275,52 @@ docker compose exec koordinator yuk sor -n 100 -k 10
 
 | Ölçüt | Sonuç |
 |---|---:|
-| Başarılı ASK isteği | 100 / 100 |
+| Başarılı ASK | 100 / 100 |
 | Yanıt veren düğüm | 5 / 5 |
 | İşlem hızı | 1.498,2 ASK/sn |
 | Ortalama gecikme | 0,66 ms |
 
-Testte 100 ASK isteği başarıyla tamamlanmış ve beş düğümün tamamından yanıt alınmıştır.
+100 ASK isteğinin tamamı başarıyla tamamlanmış ve beş düğümün tamamından yanıt alınmıştır.
+
+### Ek Ölçüm — 1.000.000 Vektörde read ve mmap Karşılaştırması
+
+**Test ortamı:**
+
+| Özellik | Bilgi |
+|---|---|
+| İşlemci | Apple M3, 8 çekirdek |
+| Bellek | 8 GB |
+| İşletim sistemi | macOS 26.2 |
+| Disk | Dahili SSD, APFS |
+| Mimari | ARM64 |
+| Çalışma ortamı | Yerel macOS |
+
+**Komut:**
+
+```bash
+go run ./cmd/m1
+```
+
+**Sonuçlar:**
+
+| Yöntem | Ortalama süre |
+|---|---:|
+| read | 2,2190 saniye |
+| mmap | 4,2994 saniye |
+
+**Değerlendirme:**
+
+Ölçüm sonuçlarına göre read yöntemi mmap yönteminden daha kısa sürede tamamlanmıştır. Read ortalama 2,2190 saniye, mmap ise 4,2994 saniye sürmüştür. Bu sonuçta read yöntemi yaklaşık 1,94 kat daha hızlıdır.
+
+mmap ölçümünde yaklaşık 94.239 major page fault görülmüştür. Bu durum, mmap yönteminin her koşulda read yönteminden daha hızlı olmayabileceğini göstermektedir.
+
+Bu ölçüm macOS ortamında gerçekleştirilmiştir. Linux/WSL2 ortamında soğuk önbellek karşılaştırması yapılmamıştır. Bu nedenle sonuçlar farklı işletim sistemi ve önbellek koşullarına doğrudan genellenmemelidir.
 
 ---
 
-### M2 — 10.000 ADD Performans Ölçümü
+## M2 — 10.000 ADD Performansı
+
+### ADD performans ölçümü
 
 **Komut:**
 
@@ -343,7 +338,7 @@ docker compose exec koordinator yuk ekle -n 10000 -es 8
 
 10.000 ADD isteğinin tamamı başarıyla gerçekleştirilmiştir.
 
-### M2 — fsync Performans Karşılaştırması
+### Ek Ölçüm — Kaydet İşleminde fsync ve fsync'siz Performans Karşılaştırması
 
 **Komut:**
 
@@ -351,59 +346,88 @@ docker compose exec koordinator yuk ekle -n 10000 -es 8
 go test ./dugum -run '^TestM2Olcum$' -count=1 -v
 ```
 
-2.000 kayıt ve yöntem başına üç tekrar sonucunda elde edilen ortalama yazma hızları:
+Her yöntemde 2.000 kayıt yazılmış ve ölçüm üç kez tekrarlanmıştır.
 
-| Yöntem | Ortalama yazma hızı |
-|---|---:|
-| fsync kullanılarak | 173,5 kayıt/sn |
-| fsync kullanılmadan | 68.962,9 kayıt/sn |
+**Sonuçlar:**
 
-fsync kullanılmadan yazma yaklaşık 398 kat daha hızlı ölçülmüştür. Ancak fsync, verilerin kalıcı depolamaya aktarılmasını beklediğinden veri güvenliği açısından önemlidir. fsync kullanılmayan sonuç yalnızca performans karşılaştırması amacıyla verilmiştir.
+| Tekrar | Fsync açık (Kaydet/sn) | Fsync'siz (Kaydet/sn) |
+|---|---:|---:|
+| 1 | 172,2 | 68.326,8 |
+| 2 | 174,6 | 88.013,0 |
+| 3 | 173,6 | 57.129,4 |
+| **Ortalama** | **173,5** | **68.962,9** |
+
+**Değerlendirme:**
+
+Fsync açıkken ortalama saniyede 173,5 kayıt, fsync'siz ölçümde ise saniyede 68.962,9 kayıt yazılmıştır. Fsync'siz ölçüm yaklaşık 398 kat daha yüksek işlem hızı vermiştir.
+
+Bunun temel nedeni fsync çağrısının yazılan verilerin kalıcı depolamaya aktarılmasını beklemesidir. Fsync kullanılmadığında veriler işletim sistemi önbelleğinde kalabilir ve sistem çökmesi veya güç kesintisi durumunda kaybolabilir.
+
+Bu nedenle fsync'siz sürüm yalnızca performans karşılaştırması amacıyla kullanılmıştır. Üretim kodunda veri kalıcılığını sağlamak için fsync korunmalıdır.
 
 ---
 
-### M3 — Sistem Çağrıları Ölçümü
+## M3 — Sistem Çağrıları Ölçümü
 
-**Komut örneği:**
+### Test yöntemi
+
+Bir düğüm üzerinde 1.000 ADD ve ardından 100 ASK işlemi gerçekleştirilmiş, işlemler `strace -c -f` ile izlenmiştir. Ölçüm üç kez tekrarlanmıştır.
+
+**Komut:**
 
 ```bash
-bash scripts/strace-dugum.sh 1 yuk ekle -n 1000 -es 1 -ilk 30000000000
+bash scripts/strace-dugum.sh 1 sh -c '/usr/local/bin/yuk ekle -n 1000 -es 1 -ilk 40000000000 && /usr/local/bin/yuk sor -n 100 -k 10'
 ```
 
-Ölçüm, birinci düğüm üzerinde strace kullanılarak üç tekrar hâlinde gerçekleştirilmiştir. Her tekrarda 1.000 ADD isteği ve bir eşzamanlı bağlantı kullanılmıştır.
+Tekrarlarda başlangıç ID değerleri sırasıyla `40000000000`, `40000001000` ve `40000002000` olarak değiştirilmiştir.
 
-**Üç tekrarın sonuçları:**
+### Tekrar sonuçları
 
 | Ölçüt | Tekrar 1 | Tekrar 2 | Tekrar 3 | Ortalama |
 |---|---:|---:|---:|---:|
-| Başarılı ADD | 1.000 | 1.000 | 1.000 | 1.000 |
-| İşlem hızı | 72,0 | 69,2 | 69,7 | 70,3 ADD/sn |
-| Ortalama gecikme | 13,88 ms | 14,44 ms | 14,34 ms | 14,22 ms |
-| Toplam sistem çağrısı | 18.679 | 19.059 | 18.153 | 18.630 |
-| Sistem çağrısı süresi | 2,786 sn | 2,714 sn | 2,389 sn | 2,630 sn |
+| Başarılı ADD | 1000 | 1000 | 1000 | 1000 |
+| ADD hızı (ADD/sn) | 349,9 | 288,1 | 370,7 | 336,2 |
+| ADD gecikmesi (ms) | 2,85 | 3,47 | 2,69 | 3,00 |
+| Başarılı ASK | 100 | 100 | 100 | 100 |
+| ASK hızı (ASK/sn) | 13,5 | 12,9 | 14,2 | 13,5 |
+| ASK gecikmesi (ms) | 74,27 | 77,59 | 70,33 | 74,06 |
+| Toplam sistem çağrısı | 50.888 | 54.004 | 52.047 | 52.313 |
 
-**Sistem çağrılarının süre dağılımı:**
+Üç tekrarın tamamında 1.000 ADD ve 100 ASK işlemi başarıyla tamamlanmıştır.
 
-| Sistem çağrısı | Ortalama süre payı |
+### Sistem çağrısı dağılımı
+
+Aşağıdaki tabloda üç tekrarın ortalama sistem çağrısı sayıları verilmiştir.
+
+| Sistem çağrısı | Ortalama sayı |
 |---|---:|
-| futex | %69,9 |
-| nanosleep | %12,4 |
-| epoll_pwait | %8,6 |
-| fsync | %3,0 |
+| futex | 18.085,7 |
+| nanosleep | 8.469 |
+| epoll_pwait | 4.413 |
+| read | 3.107,7 |
+| sched_yield | 3.119,3 |
+| write | 1.609,3 |
+| fsync | 797,3 |
+| fstat | 797,3 |
+| pwrite64 | 797,3 |
+| mmap | 399 |
+| munmap | 398,7 |
 
-En fazla süre futex sistem çağrısında harcanmıştır. Bu durum, ölçülen düğümde eşzamanlama ve bekleme işlemlerinin sistem çağrısı süresi açısından önemli bir paya sahip olduğunu göstermektedir.
+### Değerlendirme
 
-Üç tekrarda toplam 3.000 ADD isteğinin tamamı başarılı olmuştur. Ortalama işlem hızı 70,3 ADD/sn, ortalama gecikme 14,22 ms olarak ölçülmüştür.
+Ölçümlerde en fazla kullanılan sistem çağrısı futex olmuştur. Go çalışma zamanında goroutine'lerin eşzamanlanması ve bekletilmesi için kullanılır.
 
-**Ölçüm notu:** M3 ölçümü yalnızca izlenen birinci düğümün sistem çağrılarını göstermektedir; tüm kümenin toplam sistem çağrısı sayısını temsil etmez.
+nanosleep çağrıları bekleme ve zamanlama işlemlerinde, epoll_pwait çağrıları ise G/Ç olaylarının beklenmesinde kullanılır.
 
----
+read ve write çağrıları veri okuma ve yazma işlemlerini, fsync yazılan verilerin kalıcı depolamaya aktarılmasını, pwrite64 ise dosyanın belirli bir konumuna yazma işlemini gerçekleştirir.
 
-### Genel Ölçüm Notu
+fstat dosya bilgilerini sorgularken mmap ve munmap bellek eşlemelerini oluşturma ve kaldırma işlemlerinde kullanılır. sched_yield ise işlemcinin başka bir iş parçacığına zaman tanımasına yardımcı olur.
 
-Bu ölçümlerin gerçekleştirildiği yapılandırmada `DEPO=bellek` ve `EMBEDDER=sahte-embedder` kullanılmıştır. Bu nedenle M1 ve M2 sonuçları mevcut test yapılandırmasına, M3 sonuçları ise izlenen düğümün sistem çağrılarına aittir. M3 sonucu DiskDepo'nun doğrudan disk yazma performansını temsil etmez.
+Futex çağrısının diğer çağrılara göre yüksek olması, Go çalışma zamanının eşzamanlama mekanizmasının ölçümde önemli bir yer tuttuğunu göstermektedir.
 
-## M4: Düğüm Sayısına Göre ASK 10 Süresi  (Bonus Ölçüm)
+**Ölçüm notu:** Bu testte `strace -c -f` kullanılmış ve ADD ile ASK işlemleri aynı izleme oturumunda gerçekleştirilmiştir. Sonuçlar tek düğüm üzerindeki bu test çalışmasının sistem çağrılarını göstermektedir.
+
+## M4: Düğüm Sayısına Göre ASK 10 Süresi (Bonus Ölçüm)
 
 - **Makine bilgisi:** macOS, Docker Desktop, işlemci: Apple M3, SSD disk.
 - **Kullanılan komut:** Küme `DEPO=disk EMBEDDER=sahte-embedder` ile başlatılıp düğüm sayısı `docker stop/start` ile 5, 3 ve 1 canlı düğüme ayarlanarak `ASK 10 test sorusu` sorgusu TCP üzerinden (port 7000) 3'er kez ölçülmüştür (toplam 330 benzersiz kayıt):
@@ -412,23 +436,25 @@ Bu ölçümlerin gerçekleştirildiği yapılandırmada `DEPO=bellek` ve `EMBEDD
 for r in 1 2 3; do
   python3 -c '
 import socket, time
+
 t0 = time.perf_counter()
+
 with socket.create_connection(("127.0.0.1", 7000), timeout=5) as s:
     s.sendall(b"ASK 10 test sorusu\nQUIT\n")
     s.recv(4096)
+
 print(f"Tekrar {'"$r"'}: {(time.perf_counter()-t0)*1000:.2f} ms")
 '
 done
 ```
 
 | Düğüm Sayısı | Tekrar 1 | Tekrar 2 | Tekrar 3 | Ortalama | Isınma Hariç Ort. |
-| :--- | :---: | :---: | :---: | :---: | :---: |
+|---|---:|---:|---:|---:|---:|
 | 1 Düğüm | 8.34 ms | 6.62 ms | 5.79 ms | 6.92 ms | 6.21 ms |
 | 3 Düğüm | 10.97 ms | 6.40 ms | 6.96 ms | 8.11 ms | 6.68 ms |
 | 5 Düğüm | 25.35 ms | 6.79 ms | 7.32 ms | 13.15 ms | 7.06 ms |
 
-**Yorum:** Veri seti küçük olduğu için arama süresi yerine ağ/gRPC gidiş-dönüş ve koordinatör birleştirme maliyeti baskındır. İlk istekteki ısınma hariç tutulduğunda düğüm sayısı 1'den 5'e çıkmasına rağmen ortalama süre yalnızca `~0.85 ms` artmıştır. Bu durum paralel scatter-gather yaklaşımının beklentiyi karşıladığını ve ölçeklenebilir şekilde çalıştığını gösterir.
-
+**Yorum:** Veri seti küçük olduğu için arama süresi yerine ağ/gRPC gidiş-dönüş ve koordinatör birleştirme maliyeti baskındır. İlk istekteki ısınma hariç tutulduğunda düğüm sayısı 1'den 5'e çıkmasına rağmen ortalama süre yalnızca yaklaşık `0.85 ms` artmıştır. Bu durum paralel scatter-gather yaklaşımının beklentiyi karşıladığını ve ölçeklenebilir şekilde çalıştığını göstermektedir.
 
 ## M5 — Bonus Disk Yazma ve mmap Karşılaştırmaları
 
@@ -470,8 +496,6 @@ fallocate işlemi süre ölçümünden önce yapıldığı için tabloda bu işl
 #### Değerlendirme
 
 writev, fallocate kullanılmayan ölçümde daha düşük ortalama süre vermiştir. fdatasync, bu deneyde fsync'ten daha hızlı çıkmamıştır. fallocate sonuçları kullanılan yazma yöntemine göre değişmiştir. Tekrarlar arasındaki süre farklılıkları nedeniyle kesin bir performans üstünlüğü çıkarılamaz. WSL2 sanallaştırması, önbellek ve sistem yükü sonuçları etkilemiş olabilir.
-
-
 
 ### 2. mmap arama ve madvise karşılaştırmaları
 
@@ -521,9 +545,10 @@ Süreler saniye cinsindendir.
 
 **Ölçüm notu:** Sonuçlar kullanılan donanım, işletim sistemi, disk ve sayfa önbelleği durumuna bağlı olarak değişebilir. WSL2 ortamındaki sanal disk ölçümleri fiziksel disk performansını doğrudan temsil etmez.
 
-
 ## T1 ve 6.1 Dağılım Analizi (R=2, 5 Düğüm, 10.000 ADD)
+
 ### Dağılım (`STATS` Çıktısı)
+
 ```text
 DUGUM 1 172.18.0.3:7100 CANLI 4019
 DUGUM 2 172.18.0.5:7100 CANLI 4023
@@ -531,32 +556,42 @@ DUGUM 3 172.18.0.6:7100 CANLI 3983
 DUGUM 4 172.18.0.7:7100 CANLI 3981
 DUGUM 5 172.18.0.8:7100 CANLI 3994
 TOPLAM 10000
+```
 
-6.1 Ölçütü Hesabı ve Değerlendirme
+### 6.1 Ölçütü Hesabı ve Değerlendirme
+
 Toplam özgün kayıt: 10.000
+
 Toplam kopya (R=2): 4019 + 4023 + 3983 + 3981 + 3994 = 20.000
+
 Beklenen ortalama (düğüm başına): 20.000 / 5 = 4.000
+
 Düğüm bazlı sapmalar:
-Düğüm 1: 4019 (+19 / +%0,48)
-Düğüm 2: 4023 (+23 / +%0,58)
-Düğüm 3: 3983 (-17 / -%0,43)
-Düğüm 4: 3981 (-19 / -%0,48)
-Düğüm 5: 3994 (-6 / -%0,15)
+
+- Düğüm 1: 4019 (+19 / +%0,48)
+- Düğüm 2: 4023 (+23 / +%0,58)
+- Düğüm 3: 3983 (-17 / -%0,43)
+- Düğüm 4: 3981 (-19 / -%0,48)
+- Düğüm 5: 3994 (-6 / -%0,15)
+
 En büyük sapma: Düğüm 2 (4023) → +23 kayıt (%0,58)
-Sonuç: Dağılım 6.1'deki ölçüte uygundur.
 
+**Sonuç:** Dağılım 6.1'deki ölçüte uygundur.
 
-### T2 ve T3 — Otomatik Çökme ve Kurtarma Testi Sonucu (`scripts/cokme-testi.sh`)
+## T2 ve T3 — Otomatik Çökme ve Kurtarma Testi Sonucu (`scripts/cokme-testi.sh`)
 
-> **T2 Geçme koşulu:** 1 düğüm `kill -9` sonrası `GET` ve `ASK 10` sonuçları çökmeden öncekiyle aynı döner.  
+> **T2 Geçme koşulu:** 1 düğüm `kill -9` sonrası `GET` ve `ASK 10` sonuçları çökmeden öncekiyle aynı döner.
+
 > **T3 Geçme koşulu:** `ADD` yükü sürerken rastgele 1 düğüm `kill -9` ve yeniden başlatma sonrası kayıtlar okunabilir ve küme tutarlı açılır.
 
 **Test çıktısı:**
 
 ```text
 $ ./scripts/cokme-testi.sh
+
 ==> T2 testi basliyor...
 T2 (1 dugum kill -9, 100 GET + 5 ASK):  GECTI
+
 ==> T3 testi basliyor...
 T3 (yuk altinda kill -9 ve yeniden baslatma): GECTI
 ```
@@ -571,13 +606,16 @@ T3 (yuk altinda kill -9 ve yeniden baslatma): GECTI
 
 ```text
 $ docker kill -s KILL vektor-deposu-koordinator-1
+
 vektor-deposu-koordinator-1
 
 $ docker compose start koordinator
+
 [+] start 1/1
  ✔ Container vektor-deposu-koordinator-1 Started
 
 $ echo "STATS" | nc localhost 7000
+
 DUGUM 1 172.18.0.4:7100 CANLI 1998
 DUGUM 2 172.18.0.5:7100 CANLI 1985
 DUGUM 3 172.18.0.6:7100 CANLI 2000
@@ -586,15 +624,19 @@ DUGUM 5 172.18.0.8:7100 CANLI 2001
 TOPLAM 5000
 
 $ echo "GET 1000000" | nc localhost 7000
+
 TEXT Köyün ebesi 33. gün bağ evinde gümüş bir yüzük hediye etti.
 
 $ echo "GET 1004999" | nc localhost 7000
+
 TEXT Kalenin muhafızı 332. gün bağ evinde eski bir harita buldu.
 
 $ echo "ADD 9999999 T4 kurtarma sonrasi yeni kayit" | nc localhost 7000
+
 OK
 
 $ echo "GET 9999999" | nc localhost 7000
+
 TEXT T4 kurtarma sonrasi yeni kayit
 ```
 
@@ -608,9 +650,13 @@ TEXT T4 kurtarma sonrasi yeni kayit
 
 ```text
 $ go run ./cmd/t5
+
 DiskDepo aciliyor...
 DiskDepo acildi (3.562s). Kayit sayisi: 1000000
+
 Donen sonuc: 10
+
 ASK 10 (sicak onbellek) suresi: 757.031208ms
+
 SONUC: T5 GECTI (< 2 sn, 1.000.000 kayit)
 ```
